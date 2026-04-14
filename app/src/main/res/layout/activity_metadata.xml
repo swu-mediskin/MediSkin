@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF">
+
+    <RelativeLayout
+        android:id="@+id/top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="60dp">
+
+        <View
+            android:id="@+id/outline_che"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="26dp"
+            android:layout_centerVertical="true"
+            android:background="@drawable/chevron_left" />
+
+        <ProgressBar
+            android:id="@+id/progressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="183dp"
+            android:layout_height="20dp"
+            android:layout_centerHorizontal="true"
+            android:max="7"
+            android:progress="1"/>
+    </RelativeLayout>
+
+    <TextView
+        android:id="@+id/ask_text"
+        android:layout_width="250dp"
+        android:layout_height="92dp"
+        android:layout_below="@id/top_bar"
+        android:layout_marginLeft="26dp"
+        android:layout_marginTop="30dp"
+        android:text="최근에 이 점의 크기가 \n눈에 띄게 커졌나요?"
+        android:textSize="27sp"
+        android:textStyle="bold">
+    </TextView>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/cancer_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/ask_text"
+        android:layout_marginTop="15dp">
+
+        <FrameLayout
+            android:id="@+id/ch_yes"
+            android:layout_width="170dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="26dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintHorizontal_chainStyle="spread">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/rectangle_3"
+                android:scaleType="centerCrop"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="예"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="#979797"/>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/ch_no"
+            android:layout_width="170dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="26dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/rectangle_3"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="아니요"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="#979797"/>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/ch_unknown"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ch_yes"
+            android:layout_marginTop="15dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/rectangle_3"
+                android:scaleType="centerCrop"
+                android:layout_below="@id/ch_yes"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="알 수 없음"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="#979797"/>
+        </FrameLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnNext"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_alignParentBottom="true"
+        android:layout_marginBottom="40dp"
+        android:layout_marginLeft="30dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/rectangle"
+        android:backgroundTint="@null"
+        android:text="다음 단계"
+        android:textColor="#979797"
+        android:textSize="21sp"
+        android:textStyle="bold" />
+
+</RelativeLayout>

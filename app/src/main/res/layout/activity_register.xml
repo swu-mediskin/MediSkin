@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/register"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".RegisterActivity">
+
+    <!-- 회원가입 -->
+    <TextView
+        android:id="@+id/some_rg"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="60dp"
+        android:fontFamily="sans-serif"
+        android:text="회원가입"
+        android:textSize="21sp"
+        android:textStyle="bold" />
+
+    <!-- Auto layout, grids, variables, and unit scale are not yet supported -->
+    <RelativeLayout
+        android:id="@+id/outline_che"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_alignTop="@id/some_rg"
+        android:layout_alignBottom="@id/some_rg"
+        android:layout_marginRight="12dp"
+        android:layout_toLeftOf="@id/some_rg"
+        android:background="@drawable/chevron_left" />
+
+    <!-- 이름 입력 -->
+    <RelativeLayout
+        android:id="@+id/name"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_below="@id/some_rg"
+        android:layout_marginTop="40dp"
+        android:layout_marginLeft="30dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/email">
+
+        <EditText
+            android:id="@+id/etName"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:hint="@string/name_hint"
+            android:textAppearance="@style/edit_text_style"
+            android:background="@android:color/transparent"
+            android:padding="10dp"/>
+    </RelativeLayout>
+
+    <!-- 출생년도 입력 -->
+    <RelativeLayout
+        android:id="@+id/birthyear"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_below="@id/name"
+        android:layout_marginTop="20dp"
+        android:layout_marginLeft="30dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/password">
+
+        <EditText
+            android:id="@+id/etBirthYear"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:hint="@string/birth_hint"
+            android:textAppearance="@style/edit_text_style"
+            android:inputType="textPassword"
+            android:background="@android:color/transparent"
+            android:padding="10dp"/>
+    </RelativeLayout>
+
+    <!-- 성별 입력 -->
+    <RelativeLayout
+        android:id="@+id/gender"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_below="@id/birthyear"
+        android:layout_marginTop="20dp"
+        android:layout_marginLeft="30dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/password">
+
+        <!-- 성별 선택 드롭다운 -->
+        <Spinner
+            android:id="@+id/spinnerGender"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"/>
+
+
+        <EditText
+            android:id="@+id/etGender"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:hint="@string/gender_hint"
+            android:textAppearance="@style/edit_text_style"
+            android:background="@android:color/transparent"
+            android:padding="10dp"/>
+
+        <View
+            android:id="@+id/arrow_down_2"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_alignParentRight="true"
+            android:layout_marginRight="12dp"
+            android:layout_centerVertical="true"
+            android:background="@drawable/arrow___down_2" />
+    </RelativeLayout>
+
+    <!-- 이메일 입력 -->
+    <RelativeLayout
+        android:id="@+id/email"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_below="@id/gender"
+        android:layout_marginTop="20dp"
+        android:layout_marginLeft="30dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/password">
+
+        <EditText
+            android:id="@+id/etEmail"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:hint="@string/email_hint"
+            android:textAppearance="@style/edit_text_style"
+            android:background="@android:color/transparent"
+            android:padding="10dp"/>
+    </RelativeLayout>
+
+    <!-- 비밀번호 입력 -->
+    <RelativeLayout
+        android:id="@+id/password"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_below="@id/email"
+        android:layout_marginTop="20dp"
+        android:layout_marginLeft="30dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/password">
+
+        <EditText
+            android:id="@+id/etPassword"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:hint="@string/password_hint"
+            android:textAppearance="@style/edit_text_style"
+            android:inputType="textPassword"
+            android:background="@android:color/transparent"
+            android:padding="10dp"/>
+    </RelativeLayout>
+
+    <!-- 비밀번호 확인 입력 -->
+    <RelativeLayout
+        android:id="@+id/passwordconfirm"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_below="@id/password"
+        android:layout_marginTop="20dp"
+        android:layout_marginLeft="30dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/password">
+
+        <EditText
+            android:id="@+id/etPasswordConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:hint="@string/passwordconfirm_hint"
+            android:textAppearance="@style/edit_text_style"
+            android:inputType="textPassword"
+            android:background="@android:color/transparent"
+            android:padding="10dp"/>
+    </RelativeLayout>
+
+    <!-- 회원가입 버튼 -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnRegister"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_below="@id/passwordconfirm"
+        android:layout_marginLeft="30dp"
+        android:layout_marginTop="32dp"
+        android:layout_marginRight="30dp"
+        android:background="@drawable/rectangle"
+        android:backgroundTint="@null"
+        android:text="@string/rgLogin"
+        android:textAppearance="@style/btnLogin" />
+</RelativeLayout>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mypage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF"
+    tools:context=".MyPageActivity">
+
+    <TextView
+        android:id="@+id/some_mypage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="40dp"
+        android:text="마이페이지"
+        android:textSize="21sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_medical_record"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/some_mypage"
+        android:layout_marginLeft="26dp"
+        android:layout_marginTop="40dp"
+        android:gravity="center_vertical"
+        android:lineSpacingExtra="4sp"
+        android:text="진단기록"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/outline_che2"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_alignParentRight="true"
+        android:layout_marginRight="26dp"
+        android:layout_alignTop="@id/tv_medical_record"
+        android:layout_alignBottom="@id/tv_medical_record"
+        android:src="@drawable/chevron_right"
+        android:scaleType="fitCenter"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_recent_records"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tv_medical_record"
+        android:layout_marginTop="20dp"
+        android:paddingLeft="26dp"
+        android:paddingRight="26dp"
+        android:nestedScrollingEnabled="false"
+        tools:listitem="@layout/activity_medical_record"
+        tools:itemCount="3"/>
+
+    <ImageView
+        android:id="@+id/Rectangle"
+        android:layout_width="match_parent"
+        android:layout_height="15dp"
+        android:layout_below="@id/rv_recent_records"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/rectangle" />
+
+    <TextView
+        android:id="@+id/text1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="내 정보 수정"
+        android:textStyle="bold"
+        android:layout_below="@id/Rectangle"
+        android:layout_marginTop="24dp"
+        android:layout_marginLeft="26dp"
+        android:textSize="16sp"/>
+
+    <TextView
+        android:id="@+id/text2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="로그아웃"
+        android:textStyle="bold"
+        android:layout_below="@id/text1"
+        android:layout_marginTop="24dp"
+        android:layout_marginLeft="26dp"
+        android:textSize="16sp"/>
+
+    <TextView
+        android:id="@+id/text3"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="회원 탈퇴"
+        android:textStyle="bold"
+        android:layout_below="@id/text2"
+        android:layout_marginTop="24dp"
+        android:layout_marginLeft="26dp"
+        android:textColor="#DC143C"
+        android:textSize="16sp"/>
+
+    <LinearLayout
+        android:id="@+id/layout_bottom_navigation"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_alignParentBottom="true"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp"
+        android:paddingTop="10dp"
+        android:background="#FFFFFF">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/home"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:src="@drawable/home" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="홈"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/paper"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:src="@drawable/paper" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="진단"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/profile"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:src="@drawable/profile" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="정보"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+</RelativeLayout>
