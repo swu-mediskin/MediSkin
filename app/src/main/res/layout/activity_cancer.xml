@@ -1,115 +1,412 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
+    xmlns:tools="http://tools.android.com/tools"
+    android:id="@+id/cancer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
     android:background="#FFFFFF">
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="60dp">
+        android:paddingBottom="40dp">
 
-        <View
-            android:id="@+id/outline_che"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginStart="26dp"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
-            android:background="@drawable/chevron_left" />
+        <RelativeLayout
+            android:id="@+id/main_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="60dp">
 
-        <!-- 피부암 알아보기 -->
+            <View
+                android:id="@+id/outline_che"
+                android:layout_width="25dp"
+                android:layout_height="25dp"
+                android:layout_marginStart="26dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/chevron_left" />
+
+            <TextView
+                android:id="@+id/some_cancer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerHorizontal="true"
+                android:fontFamily="sans-serif-black"
+                android:text="피부암 알아보기"
+                android:textSize="25sp"
+                android:textStyle="bold" />
+        </RelativeLayout>
+
         <TextView
-            android:id="@+id/some_cancer"
+            android:id="@+id/mel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerHorizontal="true"
+            android:fontFamily="sans-serif-black"
+            android:text="악성흑색종"
+            android:textSize="23sp"
+            android:textColor="#0057B8"
+            android:layout_below="@id/main_title"
+            android:layout_marginTop="20dp"
+            android:layout_marginStart="26dp" />
+
+        <TextView
+            android:id="@+id/body_part"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="26dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="· 발생 부위"
+            android:textSize="20sp"
+            android:layout_below="@id/mel"
+            android:layout_marginTop="15dp"/>
+
+        <TextView
+            android:id="@+id/body_part_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="악성흑색종은 멜라닌 세포가 존재하는 곳에는 어느 부위에서나 발생할 수 있으나 피부에서 가장 많이 발생하는데, 특히 동양인에게는 발바닥, 손바닥, 손톱 밑과 같은 신체의 말단부에 자주 발생합니다."
+            android:textSize="16sp"
+            android:layout_below="@id/body_part"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/risk_factors_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 위험 요인"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@id/body_part_content"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/risk_factors_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="흑색종의 발생 원인은 확실치 않으나 유전적 요인과 자외선 노출과 같은 환경적 요인을 꼽을 수 있습니다."
+            android:textSize="16sp"
+            android:layout_below="@id/risk_factors_title"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/early_detection_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 조기 검진"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@+id/risk_factors_content"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/early_detection_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="일반적 증상에 해당하는 의심되는 병변이 있으면 전문의의 진단을 초기에 받는 것이 중요합니다."
+            android:textSize="16sp"
+            android:layout_below="@+id/early_detection_title"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/common_symptoms_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 일반적 증상"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@id/early_detection_content"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/common_symptoms_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="가장 악성도가 높은 악성흑색종의 경우 가려움증이나 통증 같은 자각 증상이 없으며 평범한 검은 반점으로 보입니다. 검은 점이 새로 생긴다든지 이미 있었던 검은 점의 모양, 크기, 색조가 변하거나 작열감(화끈거림) 또는 통증이 생기거나 출혈, 궤양, 가피(딱지) 형성 같은 표면상태의 변화를 보이거나 혹은 위성병변(기존의 점과 인접하여 새로이 작은 점들이 생기는 경우)이 나타나면 일단 악성화를 의심하여야 합니다."
+            android:textSize="16sp"
+            android:layout_below="@id/common_symptoms_title"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/diagnosis_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· ABCDE 진단법"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@id/common_symptoms_content"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <ImageView
+            android:id="@+id/abcde_1"
+            android:layout_width="360dp"
+            android:layout_height="160dp"
+            android:src="@drawable/abcde_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_below="@id/diagnosis_1">
+        </ImageView>
+
+        <ImageView
+            android:id="@+id/abcde_2"
+            android:layout_width="360dp"
+            android:layout_height="160dp"
+            android:src="@drawable/abcde_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_below="@id/abcde_1">
+        </ImageView>
+
+        <ImageView
+            android:id="@+id/abcde_3"
+            android:layout_width="360dp"
+            android:layout_height="160dp"
+            android:src="@drawable/abcde_3"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_below="@id/abcde_2">
+        </ImageView>
+
+        <TextView
+            android:id="@+id/scc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-black"
+            android:text="편평세포암"
+            android:textSize="23sp"
+            android:textColor="#0057B8"
+            android:layout_below="@id/abcde_3"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="10dp" />
+
+        <TextView
+            android:id="@+id/body_part_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 발생 부위"
             android:fontFamily="sans-serif"
-            android:text="피부암 알아보기"
-            android:textSize="21sp"
-            android:textStyle="bold" />
+            android:textSize="20sp"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp"
+            android:layout_below="@id/scc" />
+
+        <TextView
+            android:id="@+id/body_part_content_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="편평세포암의 발생 부위는 우리나라에서는 한때 성기부나 화상 반흔(흉터)에서 발생했으며 최근에는 햇빛에 노출되는 부위인 얼굴에 과반수에서 발생하고 특히 입술, 뺨 등에 잘 생기며 하지에서도 1/5에서 발생하여 반흔(흉터)도 중요한 유발인자로 생각되고 있습니다."
+            android:textSize="16sp"
+            android:layout_below="@id/body_part_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+
+        <TextView
+            android:id="@+id/risk_factors_title_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 위험 요인"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@id/body_part_content_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/risk_factors_content_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="먼저 자외선의 영향을 꼽을 수 있는데 자외선은 각질세포에 있는 암 발생 유전자의 DNA를 변형시켜 암 생성을 유발합니다. 지속적인 자외선의 노출은 표피세포에 광선 각화증을 유발하고 이를 편평세포암으로 악화시킬 수 있습니다. 그밖에 사람유두종바이러스, 면역억제 등이 위험요인으로 꼽히고 있습니다. 직업적 요인으로는 비소, 콜타르, 정제되지 않은 미네랄오일, 검댕 노출이 암 발생 위험을 높입니다."
+            android:textSize="16sp"
+            android:layout_below="@id/risk_factors_title_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/early_detection_title_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 조기 검진"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@+id/risk_factors_content_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/early_detection_content_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="장기간 잘 낫지 않는 상처나 작은 혹 같은 것이 궤양을 형성하거나 갈라지면서 진물이 나오거나 오래 지속될 경우 내원하여 전문의의 진단을 받아야 합니다."
+            android:textSize="16sp"
+            android:layout_below="@+id/early_detection_title_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/common_symptoms_title_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 일반적 증상"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@id/early_detection_content_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/common_symptoms_content_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="편평세포암은 피부뿐만 아니라 점막에서도 발생하며 발생부위나 발생요인에 따라 증상은 다양합니다. 전형적인 병변은 오랜 기간 햇빛에 손상된 피부에 융기되고 단단한 경계를 가진 궤양으로 나타납니다. 궤양이 없는 과다각화성의 구진, 결절, 혹은 판으로도 나타납니다."
+            android:textSize="16sp"
+            android:layout_below="@id/common_symptoms_title_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <ImageView
+            android:id="@+id/scc_image"
+            android:layout_width="360dp"
+            android:layout_height="360dp"
+            android:src ="@drawable/scc"
+            android:layout_below="@id/common_symptoms_content_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"/>
+
+        <TextView
+            android:id="@+id/bcc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-black"
+            android:text="기저세포암"
+            android:textSize="23sp"
+            android:textColor="#0057B8"
+            android:layout_below="@id/scc_image"
+            android:layout_marginTop="5dp"
+            android:layout_marginStart="26dp" />
+
+        <TextView
+            android:id="@+id/body_part_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="26dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="· 발생 부위"
+            android:textSize="20sp"
+            android:layout_below="@id/bcc"
+            android:layout_marginTop="15dp"/>
+
+        <TextView
+            android:id="@+id/body_part_content_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="기저세포암은 우리나라의 경우 두경부, 특히 얼굴 중앙 상부인 코, 뺨, 머리, 이마 등에 전체의 약 85% 정도가 발생합니다. 그 외 유두, 음경, 음낭, 외음, 항문 주위부 등에도 생길 수 있으나 손바닥, 발바닥에는 거의 안 생기고 점막에서도 발생하지 않습니다."
+            android:textSize="16sp"
+            android:layout_below="@id/body_part_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/risk_factors_title_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 위험 요인"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@id/body_part_content_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/risk_factors_content_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="85% 정도가 태양 노출부위인 머리와 얼굴에 발생하는 것으로 보아 오랜 기간 동안의 자외선 노출이 기저세포암의 발생에 관련하는 주요인입니다. 그밖에 화상이나 외상의 흉터, 방사선 조사로 손상 받은 부위에서도 발생할 수 있습니다."
+            android:textSize="16sp"
+            android:layout_below="@id/risk_factors_title_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/early_detection_title_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 조기 검진"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@+id/risk_factors_content_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/early_detection_content_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="특별한 조기 검진법은 없으며 자가 검진법을 권장하고 있습니다."
+            android:textSize="16sp"
+            android:layout_below="@+id/early_detection_title_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/common_symptoms_title_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="· 일반적 증상"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="20sp"
+            android:layout_below="@id/early_detection_content_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/common_symptoms_content_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="초기 증상으로서 가장 많은 것은 약간 볼록하게 나온 검은색이나 흑갈색의 병변으로 대부분의 사람들이 점이라고 착각합니다. 일반적으로 통증이나 가려움 등의 증상은 없습니다."
+            android:textSize="16sp"
+            android:layout_below="@id/common_symptoms_title_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"
+            android:layout_marginTop="15dp" />
+
+        <ImageView
+            android:id="@+id/bcc_1"
+            android:layout_width="360dp"
+            android:layout_height="160dp"
+            android:src ="@drawable/bcc_1"
+            android:layout_below="@id/common_symptoms_content_2"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"/>
+
+        <ImageView
+            android:id="@+id/bcc_2"
+            android:layout_width="360dp"
+            android:layout_height="160dp"
+            android:src ="@drawable/bcc_2"
+            android:layout_below="@id/bcc_1"
+            android:layout_marginStart="26dp"
+            android:layout_marginEnd="26dp"/>
+
     </RelativeLayout>
-
-    <LinearLayout
-        android:id="@+id/layout_bottom_navigation"
-        android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:layout_alignParentBottom="true"
-        android:orientation="horizontal"
-        android:paddingBottom="10dp"
-        android:paddingTop="10dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/home"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_weight="1"
-                android:src="@drawable/home" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/home"
-                android:text="홈"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/paper"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_weight="1"
-                android:src="@drawable/paper" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/paper"
-                android:text="camera"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/profile"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_weight="1"
-                android:src="@drawable/profile" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/profile"
-                android:text="mypage"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-
-    </LinearLayout>
-
-
-</RelativeLayout>
+</ScrollView>

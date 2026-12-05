@@ -1,126 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
+    android:id="@+id/camera"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#5D5D5D"
+    android:background="#000000"
     tools:context=".CameraActivity">
 
-    <!-- 미리보기 기능 -->
     <androidx.camera.view.PreviewView
         android:id="@+id/viewFinder"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <ImageView
-        android:id="@+id/outline_che"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginStart="26dp"
-        android:layout_marginTop="60dp"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentTop="true"
-        android:src="@drawable/chevron_left"
-        app:tint="#FFFFFF"/>
-
-    <!-- 진단하기 -->
-    <TextView
-        android:id="@+id/cancer_text"
-        android:layout_width="wrap_content"
+    <RelativeLayout
+        android:id="@+id/title_camera"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="60dp"
-        android:layout_centerHorizontal="true"
-        android:layout_alignParentTop="true"
-        android:fontFamily="sans-serif"
-        android:text="진단하기"
-        android:textColor="#FFFFFF"
-        android:textSize="21sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="60dp">
 
-    <!--왼쪽 상단바 -->
-    <View
-        android:id="@+id/vector_up_left"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
-        android:layout_below="@id/cancer_text"
-        android:layout_marginStart="56dp"
-        android:layout_marginTop="100dp"
-        android:background="@drawable/vector_1"
-        android:elevation="32dp" />
+        <ImageView
+            android:id="@+id/outline_che"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="26dp"
+            android:layout_centerVertical="true"
+            android:src="@drawable/chevron_left"
+            app:tint="#FFFFFF" />
 
-    <!--오른쪽 상단바 -->
-    <View
-        android:id="@+id/vector_up_right"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
-        android:layout_below="@id/cancer_text"
-        android:layout_alignParentEnd="true"
-        android:layout_marginTop="100dp"
-        android:layout_marginEnd="56dp"
-        android:background="@drawable/vector_2"
-        android:elevation="32dp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerHorizontal="true"
+            android:text="진단하기"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:fontFamily="sans-serif-medium" />
+    </RelativeLayout>
 
-    <!--왼쪽 하단바 -->
-    <View
-        android:id="@+id/vector_down_left"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
-        android:layout_below="@id/vector_up_left"
-        android:layout_marginStart="56dp"
-        android:layout_marginTop="180dp"
-        android:background="@drawable/vector_3"
-        android:elevation="32dp" />
-
-    <!-- 오른쪽 하단바 -->
-    <View
-        android:id="@+id/vector_down_right"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
-        android:layout_below="@id/vector_up_right"
-        android:layout_alignParentEnd="true"
-        android:layout_marginTop="180dp"
-        android:layout_marginEnd="56dp"
-        android:background="@drawable/vector_4"
-        android:elevation="32dp" />
-
-    <!-- 그라데이션 효과 -->
-    <View
-        android:id="@+id/gradation_bar"
-        android:layout_width="260dp"
-        android:layout_height="170dp"
-        android:layout_alignBottom="@id/vector_down_left"
-        android:layout_centerHorizontal="true"
-        android:layout_marginBottom="10dp"
-        android:background="@drawable/gradation" />
-
-    <ImageView
-        android:id="@+id/rectangle_bar"
+    <FrameLayout
+        android:id="@+id/scan_container"
         android:layout_width="280dp"
-        android:layout_height="10dp"
-        android:layout_above="@id/gradation_bar"
-        android:background="@drawable/rectangle_4"
-        android:layout_centerHorizontal="true" />
+        android:layout_height="350dp"
+        android:layout_centerHorizontal="true"
+        android:layout_below="@id/title_camera"
+        android:layout_marginTop="100dp">
+
+        <View
+            android:id="@+id/vector_up_left"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|start"
+            android:background="@drawable/vector" />
+
+        <View
+            android:id="@+id/vector_up_right"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/vector_2" />
+
+        <View
+            android:id="@+id/vector_down_left"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|start"
+            android:background="@drawable/vector_3" />
+
+        <View
+            android:id="@+id/vector_down_right"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/vector_4" />
+
+        <View
+            android:id="@+id/gradation_bar"
+            android:layout_width="match_parent"
+            android:layout_height="100dp"
+            android:alpha="0.5"
+            android:background="@drawable/gradation" />
+
+        <ImageView
+            android:id="@+id/rectangle_bar"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:background="@drawable/rectangle_4" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/notandum_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@id/vector_down_right"
-        android:layout_marginTop="20dp"
-        android:textColor="#979797"
-        android:text="밝은 곳에서 촬영해주세요. \n병변을 가이드라인 중앙에 맞춰주세요."
-        android:layout_centerHorizontal="true" />
-
-    <!--카메라 버튼 -->
-    <ImageView
-        android:id="@+id/caemra_button"
-        android:layout_width="65dp"
-        android:layout_height="65dp"
-        android:layout_below="@id/notandum_text"
+        android:layout_above="@id/camera_button"
         android:layout_centerHorizontal="true"
-        android:background="@drawable/camera"
-        android:layout_marginTop="25dp" />
+        android:layout_marginBottom="30dp"
+        android:gravity="center"
+        android:textColor="#FFFFFF"
+        android:fontFamily="sans-serif-medium"
+        android:text="밝은 곳에서 촬영해주세요.\n병변을 가이드라인 중앙에 맞춰주세요." />
 
+    <ImageView
+        android:id="@+id/camera_button"
+        android:layout_width="70dp"
+        android:layout_height="70dp"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="90dp"
+        android:background="@drawable/camera" />
+
+    <ImageView
+        android:id="@+id/gallery_button"
+        android:layout_width="70dp"
+        android:layout_height="70dp"
+        android:layout_toStartOf="@id/camera_button"
+        android:layout_alignTop="@id/camera_button"
+        android:layout_alignBottom="@id/camera_button"
+        android:layout_marginEnd="75dp"
+        android:src="@drawable/image"
+        android:scaleType="centerInside"
+        android:contentDescription="갤러리에서 사진 선택"
+        android:clickable="true"
+        android:focusable="true" />
 </RelativeLayout>

@@ -1,42 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/record"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginBottom="16dp"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingHorizontal="26dp">
+    android:layout_height="match_parent"
+    android:background="#FFFFFF"
+    tools:context=".MedicalRecordActivity">
 
-    <ImageView
-        android:id="@+id/iv_record_image"
-        android:layout_width="45dp"
-        android:layout_height="45dp"
-        android:background="@drawable/picture"
-        android:scaleType="centerCrop" />
+    <RelativeLayout
+        android:id="@+id/title_section_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="60dp"
+        android:layout_alignParentTop="true">
+
+        <ImageView
+            android:id="@+id/outline_che"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="26dp"
+            android:layout_centerVertical="true"
+            android:layout_alignParentStart="true"
+            android:background="@drawable/chevron_left"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/cancer_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:fontFamily="sans-serif-black"
+            android:text="내 진단기록"
+            android:textSize="25sp"
+            android:includeFontPadding="false" />
+    </RelativeLayout>
 
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:orientation="vertical">
+        android:id="@+id/layout_empty_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/title_section_2"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
 
         <TextView
-            android:id="@+id/tv_record_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="2026.03.25 16:43"
-            android:textColor="#333333"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_record_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="진단 기록"
-            android:textColor="#666666"
-            android:textSize="12sp" />
+            android:text="저장된 진단 기록이 없습니다."
+            android:textColor="#979797"
+            android:textSize="18sp"
+            android:gravity="center" />
     </LinearLayout>
-</LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_all_records"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/title_section_2"
+        android:layout_marginTop="20dp"
+        android:paddingBottom="20dp"
+        android:clipToPadding="false"
+        android:visibility="visible"
+        tools:listitem="@layout/item_medical_record" /> </RelativeLayout>

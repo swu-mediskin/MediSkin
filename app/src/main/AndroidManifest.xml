@@ -22,15 +22,20 @@
         android:theme="@style/Theme.MediSkin">
 
         <activity
-            android:name=".LoginActivity"
+            android:name=".SplashActivity"
             android:exported="true">
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".LoginActivity"
+            android:exported="false">
+        </activity>
         <activity android:name=".RegisterActivity"
+            android:exported="false" >
+        </activity>
+        <activity android:name=".InitInfoActivity"
             android:exported="false" >
         </activity>
         <activity android:name=".MainActivity"
@@ -39,13 +44,28 @@
         <activity android:name=".CameraActivity"
             android:exported="false">
         </activity>
-        <activity android:name=".MetaDataActivity"
+        <activity android:name=".DiagnosisActivity"
+            android:exported="false">
+        </activity>
+        <activity android:name=".LoadingActivity"
             android:exported="false">
         </activity>
         <activity android:name=".MyPageActivity"
             android:exported="false">
         </activity>
         <activity android:name=".ProfileActivity"
+            android:exported="false">
+        </activity>
+        <activity android:name=".MedicalRecordActivity"
+            android:exported="false">
+        </activity>
+        <activity android:name=".CancerActivity"
+            android:exported="false">
+        </activity>
+        <activity android:name=".EditInfoActivity"
+            android:exported="false">
+        </activity>
+        <activity android:name=".EditProfileMainActivity"
             android:exported="false">
         </activity>
     </application>

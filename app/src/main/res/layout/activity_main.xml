@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
@@ -7,159 +8,183 @@
     android:layout_height="match_parent"
     android:background="#FFFFFF"
     tools:context=".MainActivity">
-
-    <RelativeLayout
-        android:id="@+id/logo_area"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="25dp">
-
-        <View
-            android:id="@+id/ellipse_5"
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:layout_centerHorizontal="true"
-            android:background="@drawable/ellipse_5" />
-
-        <TextView
-            android:layout_width="wrap_content"
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@+id/layout_bottom_navigation"
+        app:layout_constraintTop_toTopOf="parent">
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
-            android:text="LOGO"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-    </RelativeLayout>
-
-    <TextView
-        android:id="@+id/text3"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/logo_area"
-        android:layout_marginLeft="26dp"
-        android:layout_marginTop="15dp"
-        android:text="000님, 어서오세요! \n첫 진단을 시작해볼까요?"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <RelativeLayout
-        android:id="@+id/image_area"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/text3"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="15dp">
-
-        <ImageView
-            android:id="@+id/ellipse_6"
-            android:layout_width="140dp"
-            android:layout_height="140dp"
-            android:src="@drawable/ellipse_6" />
-    </RelativeLayout>
-
-    <ImageView
-        android:id="@+id/warning_message"
-        android:layout_width="match_parent"
-        android:layout_height="140dp"
-        android:layout_below="@id/image_area"
-        android:layout_marginHorizontal="26dp"
-        android:layout_marginTop="15dp"
-        android:background="@drawable/rectangle_2" />
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/cancer_info"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/warning_message"
-        android:layout_marginTop="15dp">
-
-        <FrameLayout
-            android:id="@+id/cancer_left"
-            android:layout_width="144dp"
-            android:layout_height="144dp"
-            android:layout_marginStart="26dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
+            android:paddingBottom="20dp">
             <ImageView
-                android:id="@+id/iv_learn_cancer"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/rectangle_2"
-                android:scaleType="centerCrop" />
-
+                android:id="@+id/logo"
+                android:layout_width="180dp"
+                android:layout_height="32dp"
+                android:layout_marginTop="60dp"
+                android:src="@drawable/mediskin"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
             <TextView
-                android:id="@+id/tv_learn_cancer"
+                android:id="@+id/text3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="start|top"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="16dp"
-                android:gravity="start"
-                android:text="피부암 \n알아보기"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </FrameLayout>
-
-        <FrameLayout
-            android:id="@+id/diagnosis_right"
-            android:layout_width="144dp"
-            android:layout_height="144dp"
-            android:layout_marginEnd="26dp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+                android:layout_marginStart="26dp"
+                android:layout_marginTop="34dp"
+                android:fontFamily="sans-serif-black"
+                android:text="000님, 어서오세요! \n첫 진단을 시작해볼까요?"
+                android:textSize="22sp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/logo" />
+            <!-- 프로필 이미지 + 원형 프레임 -->
+            <FrameLayout
+                android:id="@+id/profile_container"
+                android:layout_width="150dp"
+                android:layout_height="150dp"
+                android:layout_marginTop="30dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/text3">
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/report_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/report"
+                    android:contentDescription="@null"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Circle" />
+                <ImageView
+                    android:id="@+id/ellipse_6"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:src="@drawable/ellipse_6_stroke_only"
+                    android:contentDescription="@null" />
+            </FrameLayout>
 
             <ImageView
-                android:id="@+id/iv_start_diagnosis"
+                android:id="@+id/warning"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="140dp"
+                android:layout_marginHorizontal="30dp"
+                android:layout_marginTop="30dp"
                 android:background="@drawable/rectangle_2"
-                android:scaleType="centerCrop" />
-
+                app:layout_constraintTop_toBottomOf="@id/profile_container" />
             <TextView
-                android:id="@+id/tv_start_diagnosis"
+                android:id="@+id/warning_message"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="start|top"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="16dp"
-                android:gravity="start"
-                android:text="진단하러 \n가기"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </FrameLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
+                android:fontFamily="sans-serif-medium"
+                android:text="아직 진단 내용이 없습니다."
+                android:textColor="#0057B8"
+                android:textSize="19sp"
+                app:layout_constraintBottom_toBottomOf="@id/warning"
+                app:layout_constraintEnd_toEndOf="@id/warning"
+                app:layout_constraintHorizontal_bias="0.25"
+                app:layout_constraintStart_toStartOf="@id/warning"
+                app:layout_constraintTop_toTopOf="@id/warning"
+                app:layout_constraintVertical_bias="0.35" />
+            <TextView
+                android:id="@+id/warning_explanation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="지금 바로 진단을 시작해 보세요!"
+                android:textColor="#979797"
+                android:textSize="15sp"
+                app:layout_constraintHorizontal_bias="0.25"
+                app:layout_constraintStart_toStartOf="@id/warning_message"
+                app:layout_constraintTop_toBottomOf="@id/warning_message"
+                app:layout_constraintVertical_bias="0.29" />
 
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/cancer_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                app:layout_constraintTop_toBottomOf="@id/warning">
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cancer_left"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_marginStart="30dp"
+                    app:cardBackgroundColor="#0057B8"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="10dp"
+                    app:layout_constraintDimensionRatio="1:1"
+                    app:layout_constraintEnd_toStartOf="@+id/diagnosis_right"
+                    app:layout_constraintHorizontal_chainStyle="spread"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:strokeWidth="0dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="20dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="피부암 \n알아보기"
+                        android:textColor="#FFFFFF"
+                        android:textSize="20sp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/diagnosis_right"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_marginStart="15dp"
+                    android:layout_marginEnd="30dp"
+                    app:cardBackgroundColor="#0057B8"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="10dp"
+                    app:layout_constraintDimensionRatio="1:1"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toEndOf="@+id/cancer_left"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:strokeWidth="0dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="20dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="진단하러 \n가기"
+                        android:textColor="#FFFFFF"
+                        android:textSize="20sp" />
+                </com.google.android.material.card.MaterialCardView>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </ScrollView>
+
+    <!-- 하단 네비게이션 -->
     <LinearLayout
         android:id="@+id/layout_bottom_navigation"
         android:layout_width="match_parent"
         android:layout_height="80dp"
-        android:layout_alignParentBottom="true"
+        android:layout_marginBottom="20dp"
+        android:background="#FFFFFF"
         android:orientation="horizontal"
-        android:paddingBottom="10dp"
-        android:paddingTop="10dp">
+        android:paddingTop="10dp"
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
+            android:id="@+id/nav_home"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical">
-
             <ImageView
                 android:id="@+id/iv_home"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_weight="1"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:src="@drawable/home" />
-
             <TextView
                 android:id="@+id/tv_home"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/home"
                 android:text="홈"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -169,21 +194,17 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical">
-
             <ImageView
                 android:id="@+id/iv_paper"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_weight="1"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:src="@drawable/paper" />
-
             <TextView
                 android:id="@+id/tv_paper"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/paper"
                 android:text="진단"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -193,22 +214,17 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical">
-
             <ImageView
                 android:id="@+id/iv_profile"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_weight="1"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:src="@drawable/profile" />
-
             <TextView
                 android:id="@+id/tv_profile"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/profile"
                 android:text="정보"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
-
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

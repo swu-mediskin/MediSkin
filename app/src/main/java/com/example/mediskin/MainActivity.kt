@@ -3,134 +3,202 @@ package com.example.mediskin
 import android.content.Intent
 import android.graphics.Color
 import android.content.res.ColorStateList
-import android.media.Image
+import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
-import android.widget.Button
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import android.widget.LinearLayout
-import android.text.Spannable
-import android.text.SpannableStringBuilder
-import android.text.style.ForegroundColorSpan
-import org.w3c.dom.Text
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
-    //선택 상태 저장
-    private var selectedOption = 0
-    //디자인 가이드에 맞춘 색상값들을 미리 선언
-    private val activeBlue = Color.parseColor("#0057B8") // 클릭 시 배경색
-    private val defaultBg = Color.parseColor("#B7BBCB") // 평소 배경색
-
+    private lateinit var ivHome: ImageView
+    private lateinit var tvHome: TextView
+    private lateinit var ivPaper: ImageView
+    private lateinit var tvPaper: TextView
+    private lateinit var ivProfile: ImageView
+    private lateinit var tvProfile: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // 로그인 성공 후에는 메인화면을 띄워야 하므로 activity_main.xml 사용
         setContentView(R.layout.activity_main)
 
-        // 상단 상태바 겹침 방지
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
 
-        // 저장된 사용자 이름 불러오기
-        val sharedPrefs = getSharedPreferences("UserPrefs", MODE_PRIVATE)
+        ivHome = findViewById(R.id.iv_home)
+        tvHome = findViewById(R.id.tv_home)
+        ivPaper = findViewById(R.id.iv_paper)
+        tvPaper = findViewById(R.id.tv_paper)
+        ivProfile = findViewById(R.id.iv_profile)
+        tvProfile = findViewById(R.id.tv_profile)
+
+        setNavActive(ivHome, tvHome)
+        setNavInactive(ivPaper, tvPaper)
+        setNavInactive(ivProfile, tvProfile)
+
+        findViewById<LinearLayout>(R.id.nav_paper)?.setOnClickListener {
+            startActivity(Intent(this, CameraActivity::class.java))
+        }
+        findViewById<LinearLayout>(R.id.nav_profile)?.setOnClickListener {
+            setNavActive(ivProfile, tvProfile)
+            setNavInactive(ivHome, tvHome)
+            startActivity(
+                Intent(this, MyPageActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                }
+            )
+        }
+        findViewById<FrameLayout>(R.id.cancer_left)?.setOnClickListener {
+            startActivity(Intent(this, CancerActivity::class.java))
+        }
+        findViewById<FrameLayout>(R.id.diagnosis_right)?.setOnClickListener {
+            startActivity(Intent(this, DiagnosisActivity::class.java))
+        }
+        updateUI()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        setNavActive(ivHome, tvHome)
+        setNavInactive(ivProfile, tvProfile)
+        updateUI()
+    }
+    private fun updateUI() {
+        val sharedPrefs  = getSharedPreferences("UserPrefs", MODE_PRIVATE)
         val userName = sharedPrefs.getString("userName", "사용자") ?: "사용자"
+        val savedEmail = sharedPrefs.getString("userEmail", "") ?: ""
 
-        // 환영 문구 및 Spannable 적용 (기록 유무에 따라 문구 변경)
+        val recentRecordsJson = sharedPrefs.getString("recent_records_list_$savedEmail", null)
+        val hasRecord = !recentRecordsJson.isNullOrEmpty()
+
         val textView = findViewById<TextView>(R.id.text3)
-
-        // TODO: 실제 진단 기록 리스트가 있다면 list.isNotEmpty() 등으로 판단
-        val hasRecord = false // 임시 기록 없음(false) 처리
+        val warningMessage = findViewById<TextView>(R.id.warning_message)
+        val warningExpl = findViewById<TextView>(R.id.warning_explanation)
+        val reportImageView = findViewById<ShapeableImageView>(R.id.report_image)
 
         setupWelcomeText(textView, userName, hasRecord)
 
-        val ivHome = findViewById<ImageView>(R.id.iv_home)
-        val tvHome = findViewById<TextView>(R.id.tv_home)
-        val ivPaper = findViewById<ImageView>(R.id.iv_paper)
-        val tvPaper = findViewById<TextView>(R.id.tv_paper)
-        val ivProfile = findViewById<ImageView>(R.id.iv_profile)
-        val tvProfile = findViewById<TextView>(R.id.tv_profile)
-
-        // 로그인 후 진입 시 '홈' 버튼 초기 활성화 상태로 만들기
-        setNavActive(ivHome, tvHome) // 홈은 파란색
-        setNavInactive(ivPaper, tvPaper) // 진단은 회색
-        setNavInactive(ivProfile, tvProfile) // 정보는 회색
-
-        val navPaper = findViewById<LinearLayout>(R.id.nav_paper)
-        val navProfile= findViewById<LinearLayout>(R.id.nav_profile)
-
-        navPaper.setOnClickListener {
-            val intent = Intent(this, MetaDataActivity::class.java)
-            startActivity(intent)
+        var latestRecord: MyPageActivity.ActualRecordData? = null
+        if (hasRecord) {
+            try {
+                val gson = Gson()
+                val type = object : TypeToken<ArrayList<MyPageActivity.ActualRecordData>>() {}.type
+                val records: ArrayList<MyPageActivity.ActualRecordData> =
+                    gson.fromJson(recentRecordsJson, type)
+                if (records.isNotEmpty()) {
+                    records.sortByDescending { it.date }
+                    latestRecord = records[0]
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
-        // '정보' 버튼 클릭 시 MyPage 화면으로 이동
-        navProfile.setOnClickListener {
-            val intent = Intent(this, MyPageActivity::class.java)
-            startActivity(intent)
-        }
-
-        val LearnCancer = findViewById<LinearLayout>(R.id.cancer_left)
-        val StartDiagnosis = findViewById<LinearLayout>(R.id.diagnosis_right)
-
-        // 추후에 피부암 알아보기 페이지 구현 후 class 수정 예정
-        LearnCancer.setOnClickListener {
-            val intent = Intent(this, MainActivity::class.java)
-            startActivity(intent)
-        }
-
-        // '진단하러 가기' 버튼 클릭 시 카메라 화면으로 이동
-        StartDiagnosis.setOnClickListener {
-            val intent = Intent(this, CameraActivity::class.java)
-            startActivity(intent)
+        updateDashboardText(warningMessage, warningExpl, hasRecord, latestRecord?.prediction)
+        // 이미지 처리: 초기에는 report.png, 진단 후에는 저장된 사진으로 교체
+        reportImageView.scaleType = ImageView.ScaleType.CENTER_CROP
+        if (hasRecord) {
+            val latestPhotoPath = sharedPrefs.getString("latest_diagnosis_photo", null)
+            if (!latestPhotoPath.isNullOrEmpty()) {
+                val file = File(latestPhotoPath)
+                if (file.exists()) {
+                    reportImageView.setImageURI(Uri.fromFile(file))
+                } else {
+                    reportImageView.setImageResource(R.drawable.report)
+                }
+            } else {
+                reportImageView.setImageResource(R.drawable.report)
+            }
+        } else {
+            reportImageView.setImageResource(R.drawable.report)
         }
     }
-
-
-    private fun setupWelcomeText(textView: TextView, name: String, hasRecord:Boolean) {
-        val fullText = if (hasRecord) {
-            "${name}님, 어서오세요! \n가장 최근에 진단하신 내용입니다."
-        }  else {
-            "${name}님, 어서오세요! \n첫 진단을 시작해볼까요?"
-        }
-        val spannable = SpannableStringBuilder(fullText)
-
-        // 기록이 있으면 "최근에 진단하신 내용"을, 기록이 없으면 "첫 진단"을 타겟으로 잡음.
+    private fun setupWelcomeText(textView: TextView, userName: String, hasRecord: Boolean) {
+        val fullText = if (hasRecord)
+            "${userName}님, 어서오세요! \n가장 최근에 진단하신 내용입니다."
+        else
+            "${userName}님, 어서오세요! \n첫 진단을 시작해볼까요?"
         val targetWord = if (hasRecord) "최근에 진단하신 내용" else "첫 진단"
-        // 문장에서 해당 단어의 시작 위치(Index)를 찾음
-        val start = fullText.indexOf(targetWord)
-
+        val spannable  = SpannableStringBuilder(fullText)
+        val start      = fullText.indexOf(targetWord)
         if (start != -1) {
             val end = start + targetWord.length
-            // 찾은 위치에 파란색 적용
             spannable.setSpan(
-                android.text.style.ForegroundColorSpan(Color.parseColor("#0057B8")),
-                start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                ForegroundColorSpan(Color.parseColor("#0057B8")),
+                start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
             )
-            // 굵게 만들기
             spannable.setSpan(
-                android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
-                start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                StyleSpan(Typeface.BOLD),
+                start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
-        // 최종 결과물을 TextView에 반영
         textView.text = spannable
     }
-        // 활성화 스타일 적용 함수
-        private fun setNavActive(img: ImageView, txt: TextView) {
-            img.imageTintList = ColorStateList.valueOf(Color.parseColor("#0057B8"))
-            txt.setTextColor(Color.parseColor("#0057B8"))
+    private fun setNavActive(img: ImageView?, txt: TextView?) {
+        img?.imageTintList = ColorStateList.valueOf(Color.parseColor("#0057B8"))
+        txt?.setTextColor(Color.parseColor("#0057B8"))
+    }
+    private fun setNavInactive(img: ImageView?, txt: TextView?) {
+        img?.imageTintList = ColorStateList.valueOf(Color.parseColor("#B7BBCB"))
+        txt?.setTextColor(Color.parseColor("#B7BBCB"))
+    }
+    private fun updateDashboardText(
+        tvMessage: TextView,
+        tvExplanation: TextView,
+        hasRecord: Boolean,
+        diseaseClass: String?
+    ) {
+        if (hasRecord && diseaseClass != null) {
+            val highlightWord = when (diseaseClass) {
+                "MEL" -> "악성흑색종"
+                "BCC" -> "기저세포암"
+                "SCC" -> "편평세포암"
+                "NEV" -> "일반적인 점"
+                else  -> diseaseClass
+            }
+            val diseaseDescription = when (diseaseClass) {
+                "MEL", "BCC", "SCC" ->
+                    "주의가 필요한 증상이 발견되었습니다. 정확한 \n진단을 위해 피부과 전문의 방문을 권장합니다."
+                else ->
+                    "질환 가능성이 낮은 일반적인 점으로 보입니다. \n변화가 있는지 꾸준히 관찰해 주세요."
+            }
+
+            val fullText = "${highlightWord}일 가능성이 있습니다."
+            val spannable = SpannableStringBuilder(fullText)
+            val startPos = fullText.indexOf(highlightWord)
+            if (startPos != -1) {
+                val endPos = startPos + highlightWord.length
+                spannable.setSpan(
+                    ForegroundColorSpan(Color.parseColor("#0057B8")),
+                    startPos, endPos, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                spannable.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    startPos, endPos, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            tvMessage.text = spannable
+            tvExplanation.text = diseaseDescription
+        } else {
+            tvMessage.text = "아직 진단 내용이 없습니다."
+            tvExplanation.text = "지금 바로 진단을 시작해 보세요!"
         }
-        // 비활성화 스타일 적용 함수
-        private fun setNavInactive(img: ImageView, txt: TextView) {
-            img.imageTintList = ColorStateList.valueOf(Color.parseColor("#B7BBCB"))
-            txt.setTextColor(Color.parseColor("#B7BBCB"))
-        }
+    }
 }

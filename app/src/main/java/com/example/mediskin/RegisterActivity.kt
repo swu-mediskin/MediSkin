@@ -1,15 +1,17 @@
 package com.example.mediskin
 
-import android.content.Intent
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.util.Log
+import android.view.Gravity
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
-import android.widget.Spinner
-import android.widget.Toast
+import android.view.ViewGroup
+import android.widget.*
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -17,10 +19,11 @@ import androidx.core.view.WindowInsetsCompat
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 
 class RegisterActivity : AppCompatActivity() {
+
+    private var selectedGender: String? = null
+    private var isGenderSelected = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,90 +32,318 @@ class RegisterActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.register)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            v.setPadding(
+                systemBars.left,
+                systemBars.top,
+                systemBars.right,
+                systemBars.bottom
+            )
             insets
         }
-
-        // 뷰 연결
+        val btnBack = findViewById<ImageView>(R.id.btnBack)
         val etName = findViewById<EditText>(R.id.etName)
         val etBirthYear = findViewById<EditText>(R.id.etBirthYear)
         val spinnerGender = findViewById<Spinner>(R.id.spinnerGender)
+        val arrowDown = findViewById<ImageView>(R.id.arrow_down_2)
         val etEmail = findViewById<EditText>(R.id.etEmail)
         val etPassword = findViewById<EditText>(R.id.etPassword)
         val etPasswordConfirm = findViewById<EditText>(R.id.etPasswordConfirm)
         val btnRegister = findViewById<Button>(R.id.btnRegister)
 
-        // 성별 선택지 설정
-        val genderItems = arrayOf("여성", "남성")
-        val genderAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, genderItems)
-        spinnerGender.adapter = genderAdapter
-
-        var selectedGender: String? = null
-        spinnerGender.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                selectedGender = genderItems[position]
-            }
-            override fun onNothingSelected(parent: AdapterView<*>) { }
+        btnBack.setOnClickListener {
+            finish()
         }
-
-        // --- Retrofit 설정(나중에 Singleton으로 분리) ---
-        val retrofit = Retrofit.Builder()
-            .baseUrl("http://10.0.2.2:8000/") // 에뮬레이터에서 내 컴퓨터(FastAPI) 접속 주소
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-        val apiService = retrofit.create(ApiService::class.java)
-
-        btnRegister.setOnClickListener {
-            val name = etName.text.toString()
-            val birthYear = etBirthYear.text.toString()
-            val email = etEmail.text.toString()
-            val password = etPassword.text.toString()
-            val passwordConfirm = etPasswordConfirm.text.toString()
-
-            etEmail.error = null
-            etPassword.error = null
-            etPasswordConfirm.error = null
-
-            // 유효성 검사 (생략 - 이전과 동일)
-            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                etEmail.error = "올바른 이메일 형식이 아닙니다."; return@setOnClickListener
-            }
-            val passwordPattern = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@\$!%*?&])[A-Za-z\\d@\$!%*?&]{8,12}$"
-            if (!password.matches(passwordPattern.toRegex())) {
-                etPassword.error = "8~12자 이내의 대소문자 및 특수문자를 포함해야 합니다."; return@setOnClickListener
-            }
-            if (password != passwordConfirm) {
-                etPasswordConfirm.error = "비밀번호가 일치하지 않습니다."; return@setOnClickListener
-            }
-
-            // --- 서버로 데이터 전송 시작 ---
-            val request = SignUpRequest(
-                name = name,
-                birthYear = birthYear.toIntOrNull() ?: 0, // EditText는 String이므로 Int로 변환 필요
-                email = email,
-                gender = selectedGender ?: "",
-                password = password,
-                passwordConfirm = passwordConfirm )
-
-            apiService.registerUser(request).enqueue(object : Callback<RegisterResponse> {
-                override fun onResponse(call: Call<RegisterResponse>, response: Response<RegisterResponse>) {
-                    if (response.isSuccessful) {
-                        Log.d("Retrofit", "Response code: ${response.code()}, body: ${response.body()}")
-                        Toast.makeText(this@RegisterActivity, "회원가입 성공!", Toast.LENGTH_SHORT).show()
-                        val intent = Intent(this@RegisterActivity, MainActivity::class.java)
-                        startActivity(intent)
-                        finish()
+        etBirthYear.inputType = InputType.TYPE_CLASS_NUMBER
+        // 성별 Spinner 항목
+        val genderItems = listOf(
+            "성별",
+            "남성",
+            "여성"
+        )
+        val genderValues = listOf(
+            "",
+            "M",
+            "F"
+        )
+        val adapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            genderItems
+        ) {
+            override fun getView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup
+            ): View {
+                val tv = TextView(context)
+                val displayText = if (!isGenderSelected && spinnerGender.selectedItemPosition == 0) {
+                        "성별"
                     } else {
-                        Log.e("Retrofit", "Response failed: code=${response.code()}, errorBody=${response.errorBody()?.string()}")
-                        Toast.makeText(this@RegisterActivity, "회원가입 실패: ${response.code()}", Toast.LENGTH_SHORT).show()
+                        val selPos = spinnerGender.selectedItemPosition
+                        if (selPos in 1 until genderItems.size) {
+                            genderItems[selPos]
+                        } else {
+                            genderItems[position]
+                        }
                     }
-                }
+                tv.text = displayText
+                tv.textSize = 16f
+                tv.gravity = Gravity.CENTER_VERTICAL
+                val padding = (15 * resources.displayMetrics.density).toInt()
+                tv.setPadding(padding, 0, padding, 0)
+                tv.setTextColor(
+                    if (!isGenderSelected && spinnerGender.selectedItemPosition == 0) {
+                        Color.parseColor("#ADADAD")
+                    } else {
+                        Color.parseColor("#333333")
+                    }
+                )
+                return tv
+            }
+            override fun getDropDownView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup
+            ): View {
+                // 드롭다운에서 첫 번째 placeholder 숨기기
+                if (position == 0) {
+                    val hidden = TextView(context)
 
-                override fun onFailure(call: Call<RegisterResponse>, t: Throwable) {
-                    Log.e("Retrofit", "Network error: ${t.message}", t)
-                    Toast.makeText(this@RegisterActivity, "서버 연결 실패!", Toast.LENGTH_SHORT).show()
+                    hidden.layoutParams = AbsListView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        0
+                    )
+                    hidden.visibility = View.GONE
+                    return hidden
                 }
-            })
+                val tv = TextView(context)
+                tv.text = genderItems[position]
+                tv.textSize = 16f
+                tv.gravity = Gravity.CENTER_VERTICAL
+
+                val padding = (15 * resources.displayMetrics.density).toInt()
+                tv.setPadding(padding, 30, padding, 30)
+
+                tv.setTextColor(Color.parseColor("#333333"))
+                tv.setBackgroundColor(Color.WHITE)
+                return tv
+            }
         }
+        adapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+        spinnerGender.adapter = adapter
+        spinnerGender.setSelection(0, false)
+        spinnerGender.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    if (position == 0) {
+                        isGenderSelected = false
+                        selectedGender = null
+                        adapter.notifyDataSetChanged()
+                        checkFormValid(
+                            etName,
+                            etBirthYear,
+                            etEmail,
+                            etPassword,
+                            etPasswordConfirm,
+                            btnRegister
+                        )
+                        return
+                    }
+                    isGenderSelected = true
+                    selectedGender = genderValues[position]
+                    Log.d("REGISTER_DEBUG", "선택된 성별 = $selectedGender")
+                    adapter.notifyDataSetChanged()
+                    checkFormValid(
+                        etName,
+                        etBirthYear,
+                        etEmail,
+                        etPassword,
+                        etPasswordConfirm,
+                        btnRegister
+                    )
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?) {
+                    // 별도 처리 없음
+                }
+            }
+        arrowDown.setOnClickListener {
+            spinnerGender.performClick()
+        }
+        // 입력값 변경 감지
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) {
+            }
+            override fun onTextChanged(
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
+                checkFormValid(
+                    etName,
+                    etBirthYear,
+                    etEmail,
+                    etPassword,
+                    etPasswordConfirm,
+                    btnRegister
+                )
+            }
+            override fun afterTextChanged(s: Editable?) {
+            }
+        }
+        listOf(
+            etName,
+            etBirthYear,
+            etEmail,
+            etPassword,
+            etPasswordConfirm
+        ).forEach {
+            it.addTextChangedListener(watcher)
+        }
+        // 회원가입 버튼
+        btnRegister.setOnClickListener {
+            val name = etName.text.toString().trim()
+            val birthYear = etBirthYear.text.toString().trim().toIntOrNull() ?: 2000
+            val email = etEmail.text.toString().trim()
+            val password = etPassword.text.toString().trim()
+            val passwordConfirm = etPasswordConfirm.text.toString().trim()
+            val gender = selectedGender ?: ""
+
+            if (password != passwordConfirm) {
+                etPasswordConfirm.error = "비밀번호가 일치하지 않습니다."
+                return@setOnClickListener
+            }
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                etEmail.error = "올바른 이메일 형식이 아닙니다."
+                return@setOnClickListener
+            }
+            /*
+            // 실제 서버 회원가입 코드
+            // 실제 서버 사용으로 전환할 때 주석을 해제해서 사용
+            val request = RegisterRequest(
+                name = name,
+                birth_year = birthYear,
+                email = email,
+                gender = gender,
+                password = password
+            )
+            RetrofitClient.service.registerUser(request)
+                .enqueue(object : Callback<RegisterResponse> {
+
+                    override fun onResponse(
+                        call: Call<RegisterResponse>,
+                        response: Response<RegisterResponse>
+                    ) {
+                        if (response.isSuccessful) {
+                            Toast.makeText(
+                                this@RegisterActivity,
+                                "회원가입 성공!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+
+                            finish()
+                        } else {
+                            Toast.makeText(
+                                this@RegisterActivity,
+                                "가입 실패: ${response.code()}",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+
+                    override fun onFailure(
+                        call: Call<RegisterResponse>,
+                        t: Throwable
+                    ) {
+                        Toast.makeText(
+                            this@RegisterActivity,
+                            "서버 연결 실패",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                })
+            */
+            // 시연용 목데이터 회원가입
+            val mockPref = getSharedPreferences(
+                "MockUsers",
+                Context.MODE_PRIVATE
+            )
+            // 이미 가입된 이메일인지 확인
+            if (mockPref.contains("password_$email")) {
+                Toast.makeText(this, "이미 가입된 이메일입니다.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            // 회원가입 정보 로컬 저장
+            mockPref.edit().apply {
+                putString("name_$email", name)
+                putInt("birthYear_$email", birthYear)
+                putString("gender_$email", gender)
+                putString("password_$email", password)
+                apply()
+            }
+            // 로그인 및 초기 설문 화면에서 사용할 정보 저장
+            val userPrefs = getSharedPreferences(
+                "UserPrefs",
+                Context.MODE_PRIVATE
+            )
+            userPrefs.edit().apply {
+                putString("userEmail", email)
+                putString("userName", name)
+                putBoolean("isFirstConfigDone_$email", false)
+                apply()
+            }
+            Toast.makeText(this, "회원가입이 완료되었습니다!", Toast.LENGTH_SHORT).show()
+            finish()
+        }
+        // 최초 버튼 상태 설정
+        checkFormValid(
+            etName,
+            etBirthYear,
+            etEmail,
+            etPassword,
+            etPasswordConfirm,
+            btnRegister
+        )
+    }
+    // 회원가입 입력값 유효성 검사
+    private fun checkFormValid(
+        etName: EditText,
+        etBirthYear: EditText,
+        etEmail: EditText,
+        etPassword: EditText,
+        etPasswordConfirm: EditText,
+        btnRegister: Button
+    ) {
+        val isValid =
+            etName.text.isNotEmpty() &&
+                    etBirthYear.text.isNotEmpty() &&
+                    etEmail.text.isNotEmpty() &&
+                    etPassword.text.isNotEmpty() &&
+                    etPasswordConfirm.text.isNotEmpty() &&
+                    selectedGender != null
+        btnRegister.isEnabled = isValid
+        btnRegister.backgroundTintList =
+            ColorStateList.valueOf(
+                Color.parseColor(
+                    if (isValid) "#0057B8" else "#F5F5F5"
+                )
+            )
+        btnRegister.setTextColor(
+            Color.parseColor(
+                if (isValid) "#FFFFFF" else "#ADADAD"
+            )
+        )
     }
 }

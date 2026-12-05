@@ -1,199 +1,334 @@
 package com.example.mediskin
 
-import android.content.Intent
-import android.animation.AnimatorSet
+import android.Manifest
 import android.animation.ObjectAnimator
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.os.Bundle
 import android.util.Log
-import android.view.View
-import android.view.animation.LinearInterpolator
-import android.widget.ImageView
-import android.widget.TextView
+import android.view.ViewTreeObserver
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.Animation
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.camera.core.*
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.asRequestBody
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.exifinterface.media.ExifInterface
+import com.example.mediskin.databinding.ActivityCameraBinding
 import java.io.File
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.io.FileOutputStream
 
 class CameraActivity : AppCompatActivity() {
 
+    private lateinit var binding: ActivityCameraBinding
     private var imageCapture: ImageCapture? = null
-    private lateinit var cameraExecutor: ExecutorService
+    private var gradationAnimator: ObjectAnimator? = null
+    private var rectangleAnimator: ObjectAnimator? = null
+
+    // 카메라 권한 요청
+    private val cameraPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+            if (isGranted) {
+                startCamera()
+            } else {
+                Toast.makeText(this, "카메라 권한을 허용해야 촬영할 수 있습니다.", Toast.LENGTH_LONG).show()
+                finish()
+            }
+        }
+
+    // 갤러리에서 사진 선택 후 DiagnosisActivity로 경로 전달
+    private val galleryLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                try {
+                    val bitmap = contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it)
+                    }
+                    if (bitmap != null) {
+                        val savedFile = File(
+                            cacheDir,
+                            "gallery_skin_${System.currentTimeMillis()}.jpg"
+                        )
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            savedFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        if (savedFile.exists() && savedFile.length() > 0) {
+                            val resultIntent = Intent().apply {
+                                putExtra("photo_path", savedFile.absolutePath)
+                            }
+                            setResult(RESULT_OK, resultIntent)
+                            finish()
+                        } else {
+                            Toast.makeText(this, "이미지를 불러올 수 없습니다.", Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        Toast.makeText(this, "이미지를 불러올 수 없습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e("CameraActivity", "갤러리 이미지 로드 실패", e)
+                    Toast.makeText(this, "이미지를 불러올 수 없습니다.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_camera)
+        binding = ActivityCameraBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        enableEdgeToEdge()
 
-        // 1. 카메라 실행을 위한 쓰레드 풀 준비
-        cameraExecutor = Executors.newSingleThreadExecutor()
-
-        // 2. 카메라 시작
-        startCamera()
-
-        // 3. 스캔 애니메이션 시작
-        startScanningAnimation()
-
-        // 4. 뒤로가기 버튼 (outline_che)
-        findViewById<ImageView>(R.id.outline_che).setOnClickListener {
-            finish()
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.camera)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(
+                systemBars.left,
+                systemBars.top,
+                systemBars.right,
+                systemBars.bottom
+            )
+            insets
         }
 
-        // 5. 카메라 버튼 클릭 이벤트
-        findViewById<ImageView>(R.id.caemra_button).setOnClickListener {
-            takePhotoAndUpload()
+        // 카메라 권한 확인
+        checkCameraPermission()
+
+        // 레이아웃 측정이 끝난 뒤 애니메이션 시작
+        binding.scanContainer.viewTreeObserver.addOnGlobalLayoutListener(
+            object : ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    if (binding.scanContainer.height > 0 && binding.gradationBar.height > 0) {
+                        binding.scanContainer.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                        startGradationAnimation()
+                    }
+                }
+            }
+        )
+
+        binding.cameraButton.setOnClickListener {
+            takePhoto()
+        }
+
+        binding.galleryButton.setOnClickListener {
+            galleryLauncher.launch("image/*")
+        }
+
+        binding.outlineChe.setOnClickListener {
+            finish()
+        }
+    }
+
+    override fun onDestroy() {
+        gradationAnimator?.cancel()
+        rectangleAnimator?.cancel()
+        super.onDestroy()
+    }
+
+    // 카메라 권한 확인 및 요청
+    private fun checkCameraPermission() {
+        when {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED -> {
+                startCamera()
+            }
+            else -> {
+                cameraPermissionLauncher.launch(
+                    Manifest.permission.CAMERA
+                )
+            }
+        }
+    }
+
+    private fun startGradationAnimation() {
+        gradationAnimator?.cancel()
+        rectangleAnimator?.cancel()
+
+        val containerHeight = binding.scanContainer.height.toFloat()
+        val gradationHeight = binding.gradationBar.height.toFloat()
+        val rectangleHeight = binding.rectangleBar.height.toFloat()
+
+        val gradationMoveDistance = (containerHeight - gradationHeight).coerceAtLeast(0f)
+        val rectangleMoveDistance = (containerHeight - rectangleHeight).coerceAtLeast(0f)
+
+        gradationAnimator = ObjectAnimator.ofFloat(
+            binding.gradationBar,
+            "translationY",
+            0f,
+            gradationMoveDistance
+        ).apply {
+            duration = 2200L
+            repeatCount = Animation.INFINITE
+            repeatMode = ObjectAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
+
+        rectangleAnimator = ObjectAnimator.ofFloat(
+            binding.rectangleBar,
+            "translationY",
+            0f,
+            rectangleMoveDistance
+        ).apply {
+            duration = 2200L
+            repeatCount = Animation.INFINITE
+            repeatMode = ObjectAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
         }
     }
 
     private fun startCamera() {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
-
         cameraProviderFuture.addListener({
-            val cameraProvider: ProcessCameraProvider = cameraProviderFuture.get()
-
-            // 미리보기(Preview) 설정
-            val preview = Preview.Builder()
-                .build()
-                .also {
-                    it.setSurfaceProvider(findViewById<PreviewView>(R.id.viewFinder).surfaceProvider)
-                }
-
-            // 사진 촬영(ImageCapture) 설정
-            imageCapture = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                .build()
-
-            // 후면 카메라 선택
-            val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
             try {
-                // 기존 바인딩 해제 후 다시 바인딩
+                val cameraProvider = cameraProviderFuture.get()
+                val preview = Preview.Builder()
+                    .build()
+                    .also {
+                        it.setSurfaceProvider(
+                            binding.viewFinder.surfaceProvider
+                        )
+                    }
+                val capture = ImageCapture.Builder()
+                    .build()
+                imageCapture = capture
+                val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
                 cameraProvider.unbindAll()
                 cameraProvider.bindToLifecycle(
-                    this, cameraSelector, preview, imageCapture
+                    this,
+                    cameraSelector,
+                    preview,
+                    capture
                 )
-            } catch (exc: Exception) {
-                Log.e("CameraActivity", "카메라 바인딩 실패", exc)
+                Log.d("CameraActivity", "카메라 연결 성공")
+            } catch (e: Exception) {
+                Log.e("CameraActivity", "카메라 시작 실패", e)
+                Toast.makeText(this, "카메라를 실행할 수 없습니다.", Toast.LENGTH_SHORT).show()
             }
-
         }, ContextCompat.getMainExecutor(this))
     }
 
-    private fun takePhotoAndUpload() {
-        val imageCapture = imageCapture ?: return
-
-        // 1. 사진 저장할 임시 파일 생성
+    private fun takePhoto() {
+        val imageCapture = imageCapture
+        if (imageCapture == null) {
+            Toast.makeText(this, "카메라가 아직 준비되지 않았습니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val photoFile = File(
-            externalCacheDir,
-            "diagnosis_${System.currentTimeMillis()}.jpg"
+            filesDir,
+            "mock_diagnosis_${System.currentTimeMillis()}.jpg"
         )
-
         val outputOptions = ImageCapture.OutputFileOptions.Builder(photoFile).build()
-
-        // 2. 사진 촬영 실행
         imageCapture.takePicture(
             outputOptions,
             ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
-                override fun onError(exc: ImageCaptureException) {
-                    Log.e("CameraActivity", "촬영 실패: ${exc.message}", exc)
+                override fun onImageSaved(
+                    output: ImageCapture.OutputFileResults
+                ) {
+                    fixImageOrientation(photoFile)
+                    if (photoFile.exists() && photoFile.length() > 0) {
+                        val resultIntent = Intent().apply {
+                            putExtra(
+                                "photo_path",
+                                photoFile.absolutePath
+                            )
+                        }
+                        setResult(
+                            RESULT_OK,
+                            resultIntent
+                        )
+                        finish()
+                    } else {
+                        Toast.makeText(this@CameraActivity, "이미지 저장 실패", Toast.LENGTH_SHORT).show()
+                    }
                 }
 
-                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    // 촬영 성공 시 서버 업로드 함수 호출
-                    uploadImageToServer(photoFile)
+                override fun onError(
+                    exception: ImageCaptureException
+                ) {
+                    Log.e("CameraActivity", "사진 촬영 실패", exception)
+                    Toast.makeText(
+                        this@CameraActivity,
+                        "촬영 실패",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         )
     }
 
-    private fun uploadImageToServer(file: File) {
-        // 3. 사진 파일을 서버 전송용 MultipartBody로 변환
-        val requestFile = file.asRequestBody("image/jpeg".toMediaTypeOrNull())
-        val body = MultipartBody.Part.createFormData("file", file.name, requestFile)
-
-        // 4. FastAPI 서버 통신 (Retrofit)
-        // DiagnosisResponse는 본인의 서버 응답 모델에 맞게 수정 필요
-        RetrofitClient.service.uploadDiagnosisImage(body).enqueue(object : Callback<Void> {
-            override fun onResponse(call: Call<Void>, response: Response<Void>) {
-                if (response.isSuccessful) {
-                    Toast.makeText(this@CameraActivity, "진단 요청 성공!", Toast.LENGTH_SHORT).show()
-                    // 진단 기록이 생겼음을 로컬에 저장(메인 화면 문구 변경용)
-                    val sharedPref = getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                    val editor = sharedPref.edit()
-                    editor.putBoolean("hasRecord", true)
-                    editor.apply()
-
-                    // MetaDataActivity로 이동
-                    val intent = Intent(this@CameraActivity, MetaDataActivity::class.java)
-                    startActivity(intent)
-                    // 성공 시 결과 화면으로 이동하거나 마이페이지로 복귀
-                    finish()
-                } else {
-                    Toast.makeText(this@CameraActivity, "서버 응답 오류", Toast.LENGTH_SHORT).show()
+    private fun fixImageOrientation(file: File) {
+        try {
+            val exif = ExifInterface(file.absolutePath)
+            val orientation = exif.getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+            val matrix = Matrix()
+            var rotated = false
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> {
+                    matrix.postRotate(90f)
+                    rotated = true
+                }
+                ExifInterface.ORIENTATION_ROTATE_180 -> {
+                    matrix.postRotate(180f)
+                    rotated = true
+                }
+                ExifInterface.ORIENTATION_ROTATE_270 -> {
+                    matrix.postRotate(270f)
+                    rotated = true
                 }
             }
-
-            override fun onFailure(call: Call<Void>, t: Throwable) {
-                Log.e("CameraActivity", "서버 전송 실패: ${t.message}")
-                Toast.makeText(this@CameraActivity, "네트워크 연결 실패", Toast.LENGTH_SHORT).show()
+            if (rotated) {
+                val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return
+                val rotatedBitmap = Bitmap.createBitmap(
+                    bitmap,
+                    0,
+                    0,
+                    bitmap.width,
+                    bitmap.height,
+                    matrix,
+                    true
+                )
+                FileOutputStream(file).use { out ->
+                    rotatedBitmap.compress(
+                        Bitmap.CompressFormat.JPEG,
+                        100,
+                        out
+                    )
+                }
+                bitmap.recycle()
+                if (rotatedBitmap != bitmap) {
+                    rotatedBitmap.recycle()
+                }
+                val newExif = ExifInterface(file.absolutePath)
+                newExif.setAttribute(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL.toString()
+                )
+                newExif.saveAttributes()
             }
-        })
-    }
-
-    private fun startScanningAnimation() {
-        val gradationBar = findViewById<View>(R.id.gradation_bar)
-        val rectangleBar = findViewById<ImageView>(R.id.rectangle_bar)
-        val upLeft = findViewById<View>(R.id.vector_up_left)
-        val downLeft = findViewById<View>(R.id.vector_down_left)
-
-        // 뷰가 완전히 그려진 후 좌표를 계산하기 위해 post 사용
-        gradationBar.post {
-            val startY = upLeft.y
-            val endY = downLeft.y + downLeft.height - rectangleBar.height
-
-            // 1. 직사각형 바 이동 애니메이션
-            val rectAnim = ObjectAnimator.ofFloat(rectangleBar, "translationY", startY, endY).apply {
-                duration = 2000 // 애니메이션이 한 번 실행되는 데 걸리는 시간(밀리초 단위)
-                repeatCount = ObjectAnimator.INFINITE // 애니메이션 무한 반복
-                repeatMode = ObjectAnimator.REVERSE // 애니메이션 역방향으로 되돌아가며 반복
-                interpolator = LinearInterpolator()
-            }
-
-            // 2. 그라데이션 바 이동 애니메이션
-            val gradAnim = ObjectAnimator.ofFloat(gradationBar, "translationY", startY, endY).apply {
-                duration = 2000
-                repeatCount = ObjectAnimator.INFINITE
-                repeatMode = ObjectAnimator.REVERSE
-                interpolator = LinearInterpolator()
-            }
-
-            // 3. 그라데이션 바 깜빡임 효과 (더 실감나게)
-            val alphaAnim = ObjectAnimator.ofFloat(gradationBar, "alpha", 0.3f, 0.8f).apply {
-                duration = 1000
-                repeatCount = ObjectAnimator.INFINITE
-                repeatMode = ObjectAnimator.REVERSE
-            }
-
-            // 전체 애니메이션 통합 실행
-            AnimatorSet().apply {
-                playTogether(rectAnim, gradAnim, alphaAnim)
-                start()
-            }
+        } catch (e: Exception) {
+            Log.e("CameraActivity", "회전 보정 오류", e)
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        cameraExecutor.shutdown()
     }
 }
