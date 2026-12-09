@@ -3,7 +3,6 @@ package com.example.mediskin
 import com.google.gson.annotations.SerializedName
 import okhttp3.MultipartBody
 import retrofit2.Call
-
 import retrofit2.http.*
 
 data class RegisterRequest(
@@ -13,6 +12,7 @@ data class RegisterRequest(
     val email: String,
     val password: String
 )
+
 data class RegisterResponse(
     val id: Int?,
     val email: String,
@@ -20,10 +20,12 @@ data class RegisterResponse(
     val birth_year: Int,
     val gender: String
 )
+
 data class LoginRequest(
     val email: String,
     val password: String
 )
+
 data class LoginResponse(
     @SerializedName("access_token")
     val accessToken: String,
@@ -32,6 +34,7 @@ data class LoginResponse(
     @SerializedName("name")
     val name: String
 )
+
 data class UserProfileResponse(
     val id: Int?,
     val name: String,
@@ -39,36 +42,43 @@ data class UserProfileResponse(
     val birth_year: Int,
     val gender: String
 )
+
 data class UpdateProfileRequest(
     val name: String?,
     val birth_year: Int?,
     val gender: String
 )
+
 data class UpdateProfileResponse(
     val message: String
 )
+
 data class UploadSkinResponse(
     val message: String,
     @SerializedName("image_id")
     val imageId: Int,
-    val file_path: String,
-    val user_email: String
+    @SerializedName("file_path")
+    val filePath: String,
+    @SerializedName("user_email")
+    val userEmail: String
 )
+
 // 개별 채팅 메시지
 data class ChatMessage(
     val role: String,
     val text: String
 )
-// Gemini 문진 요청 데이터
+
+// Gemini 문진 요청 데이터 (schemas.py DiagnosisRequest 기준)
 data class DiagnosisRequest(
     val messages: List<ChatMessage>,
     val age: Int? = null,
     val gender: String? = "미상",
-
     @SerializedName("image_id")
     val imageId: Int
 )
-// Gemini 문진 최종 추출 데이터
+
+// Gemini 문진 최종 추출 데이터 (schemas.py ExtractedMedicalData 기준)
 data class ExtractedMedicalData(
     val age: Int?,
     val gender: String?,
@@ -78,18 +88,30 @@ data class ExtractedMedicalData(
     val itch: Boolean?,
     val pain: Boolean?,
     val growth: Boolean?,
-
     @SerializedName("clinical_prompt")
     val clinicalPrompt: String
 )
-// Gemini 문진 응답 데이터
-data class ChatResponse(
+
+// AI 서버(/predict) 예측 결과 (schemas.py PredictionResult 기준)
+data class PredictionResult(
+    val prediction: String,
+    @SerializedName("prediction_name")
+    val predictionName: String,
+    val confidence: Double,
+    @SerializedName("all_probabilities")
+    val allProbabilities: Map<String, Double>
+)
+
+// /api/diagnose 응답 데이터 (schemas.py DiagnosisResponse 기준)
+data class DiagnosisResponse(
     val reply: String,
     @SerializedName("is_complete")
     val isComplete: Boolean,
     @SerializedName("extracted_data")
-    val extractedData: ExtractedMedicalData?
+    val extractedData: ExtractedMedicalData?,
+    val prediction: PredictionResult? = null
 )
+
 data class UploadSkinAndDiagnoseResponse(
     @SerializedName("message")
     val message: String,
@@ -98,15 +120,18 @@ data class UploadSkinAndDiagnoseResponse(
     @SerializedName("result")
     val result: AIResult?
 )
+
 data class AIResult(
     @SerializedName("prediction")
     val prediction: String?,
     @SerializedName("confidence")
     val confidence: Double?
 )
+
 data class NaturalLanguageInput(
     val text: String
 )
+
 data class ExtractedMetadataResponse(
     @SerializedName("age")
     val age: Int?,
@@ -116,32 +141,37 @@ data class ExtractedMetadataResponse(
     val region: String?,
     @SerializedName("smoke")
     val smoke: Boolean?
-
 )
+
 data class ProcessTextRequest(
     @SerializedName("description_text")
     val descriptionText: String
-
 )
+
 data class GetBasicMetadataResponse(
-    val smoke: Boolean?,     // null 그대로 유지
+    val smoke: Boolean?,
     val drink: Boolean?,
     val pesticide: Boolean?,
+    @SerializedName("skin_cancer_history")
     val skinCancerHistory: Boolean?,
+    @SerializedName("cancer_history")
     val cancerHistory: Boolean?,
-    val fitspatrick: Float,
+    val fitspatrick: String?,
     val age: Int
 )
+
 data class SaveBasicMetadataResponse(
     @SerializedName("message")
     val message: String
 )
+
 data class UpdateBasicMetadataResponse(
     @SerializedName("message")
     val message: String,
     @SerializedName("updated_data")
     val updatedData: BasicMetadataDetail
 )
+
 data class BasicMetadataDetail(
     @SerializedName("smoke")
     val smoke: Boolean?,
@@ -154,42 +184,43 @@ data class BasicMetadataDetail(
     @SerializedName("cancer_history")
     val cancerHistory: Boolean?,
     @SerializedName("fitspatrick")
-    val fitspatrick: Double,
+    val fitspatrick: String?,
     @SerializedName("age")
     val age: Int
 )
+
 interface ApiService {
-    // 회원가입
     @POST("/signup")
     fun registerUser(@Body request: RegisterRequest): Call<RegisterResponse>
-    // 로그인
+
     @POST("/login")
     fun loginUser(@Body request: LoginRequest): Call<LoginResponse>
-    // 회원탈퇴
+
     @DELETE("/withdraw")
     fun withdrawUser(@Header("Authorization") token: String): Call<Void>
-    // 내 정보 조회
+
     @GET("/users/me")
     fun getUserProfile(@Header("Authorization") token: String): Call<UserProfileResponse>
-    // 내 정보 수정
+
     @PATCH("/users/me")
     fun updateUserProfile(
         @Header("Authorization") token: String,
         @Body request: UpdateProfileRequest
     ): Call<UpdateProfileResponse>
-    // ── 이미지 단순 저장 (/upload-skin-image) ──────────────────
+
+    // 1. 이미지 업로드 (/upload-skin-image) -> image_id 반환
     @Multipart
     @POST("/upload-skin-image")
     fun uploadSkinImage(
         @Header("Authorization") token: String,
         @Part file: MultipartBody.Part
     ): Call<UploadSkinResponse>
-    // ── 이미지 + AI 진단 (/upload-skin) ───────────────────────
+
     @Multipart
     @POST("/upload-skin")
     fun uploadSkinAndDiagnose(
         @Header("Authorization") token: String,
-        @Part   file: MultipartBody.Part,
+        @Part file: MultipartBody.Part,
         @Query("age") age: Int = 0,
         @Query("region") region: String = "FACE",
         @Query("diameter_1") diameter1: Float = 0f,
@@ -201,31 +232,32 @@ interface ApiService {
         @Query("bleed") bleed: Boolean = false,
         @Query("elevation") elevation: Boolean = false
     ): Call<UploadSkinAndDiagnoseResponse>
-    // ── 기본 메타데이터 최초 저장 (POST /user/metadata/basic) ──
+
     @POST("/user/metadata/basic")
     fun saveBasicMetadata(
         @Header("Authorization") token: String,
         @QueryMap options: Map<String, String>
     ): Call<SaveBasicMetadataResponse>
-    // ── 기본 메타데이터 조회 (GET /user/metadata/basic) ────────
+
     @GET("/user/metadata/basic")
     fun getBasicMetadata(
         @Header("Authorization") token: String
     ): Call<GetBasicMetadataResponse>
-    // ── 기본 메타데이터 수정 (PATCH /user/metadata/basic) ──────
+
     @PATCH("/user/metadata/basic")
     fun updateBasicMetadata(
         @Header("Authorization") token: String,
         @QueryMap options: Map<String, String>
     ): Call<UpdateBasicMetadataResponse>
-    // 자연어 메타데이터 추출
+
     @POST("/api/extract-metadata")
     fun extractMetadata(
         @Body request: NaturalLanguageInput
     ): Call<ExtractedMetadataResponse>
-    // Gemini 문진 API
+
+    // 2. Gemini 문진 + AI 진단 (/api/diagnose)
     @POST("/api/diagnose")
     fun sendDiagnosisMessage(
         @Body request: DiagnosisRequest
-    ): Call<ChatResponse>
+    ): Call<DiagnosisResponse>
 }

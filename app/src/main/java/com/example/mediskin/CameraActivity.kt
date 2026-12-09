@@ -49,7 +49,7 @@ class CameraActivity : AppCompatActivity() {
             }
         }
 
-    // 갤러리에서 사진 선택 후 DiagnosisActivity로 경로 전달
+    // 갤러리에서 사진 선택 후 호출부에 경로 전달
     private val galleryLauncher =
         registerForActivityResult(
             ActivityResultContracts.GetContent()
@@ -233,7 +233,7 @@ class CameraActivity : AppCompatActivity() {
         }
         val photoFile = File(
             filesDir,
-            "mock_diagnosis_${System.currentTimeMillis()}.jpg"
+            "skin_diagnosis_${System.currentTimeMillis()}.jpg"
         )
         val outputOptions = ImageCapture.OutputFileOptions.Builder(photoFile).build()
         imageCapture.takePicture(

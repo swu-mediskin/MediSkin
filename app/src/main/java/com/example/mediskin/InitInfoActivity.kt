@@ -41,6 +41,7 @@ class InitInfoActivity : AppCompatActivity() {
             )
             insets
         }
+
         val btnStart = findViewById<Button>(R.id.btnStart)
         val rows = listOf(
             listOf(
@@ -69,6 +70,7 @@ class InitInfoActivity : AppCompatActivity() {
                 findViewById<TextView>(R.id.choice_unknown_5)
             )
         )
+
         // 선택 버튼 이벤트
         rows.forEachIndexed { rowIndex, rowViews ->
             rowViews.forEachIndexed { viewIndex, textView ->
@@ -80,25 +82,25 @@ class InitInfoActivity : AppCompatActivity() {
                 }
             }
         }
+
         setupSkinTypeSpinner(btnStart)
+
         findViewById<ImageView>(R.id.arrow_down_2).setOnClickListener {
             findViewById<Spinner>(R.id.category).performClick()
         }
-        // 설문 완료 버튼
+
+        // 설문 완료 버튼 (실제 백엔드 API 연동)
         btnStart.setOnClickListener {
             if (!isAllQuestionsAnswered()) {
                 Toast.makeText(this, "모든 항목을 선택해주세요.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            // 목데이터 로컬 저장
-            saveToLocal()
-            // 실제 서버 전송 대신 목데이터 완료 처리
-            completeMockSetup()
+            sendInfoToServer(btnStart)
         }
     }
+
     // 피부 유형 Spinner 설정
     private fun setupSkinTypeSpinner(btnStart: Button) {
-
         val spinner = findViewById<Spinner>(R.id.category)
         val skinTypes = listOf(
             "피부 유형",
@@ -135,6 +137,7 @@ class InitInfoActivity : AppCompatActivity() {
                 }
                 return view
             }
+
             override fun getDropDownView(
                 position: Int,
                 convertView: View?,
@@ -164,6 +167,7 @@ class InitInfoActivity : AppCompatActivity() {
                 return textView
             }
         }
+
         adapter.setDropDownViewResource(
             android.R.layout.simple_spinner_dropdown_item
         )
@@ -180,12 +184,14 @@ class InitInfoActivity : AppCompatActivity() {
                     Log.d("INIT_INFO_DEBUG", "selectedSkinType = $selectedSkinType")
                     checkAllAnswered(btnStart)
                 }
+
                 override fun onNothingSelected(parent: AdapterView<*>?) {
                     selectedSkinType = null
                     checkAllAnswered(btnStart)
                 }
             }
     }
+
     // 선택된 버튼 UI 변경
     private fun updateRowUI(
         selected: TextView,
@@ -201,9 +207,11 @@ class InitInfoActivity : AppCompatActivity() {
             }
         }
     }
+
     // 모든 항목 선택 여부 확인
     private fun isAllQuestionsAnswered(): Boolean =
         selections.all { it != 0 } && selectedSkinType != null
+
     // 설문 완료 버튼 활성화
     private fun checkAllAnswered(btn: Button) {
         val isAllSelected = isAllQuestionsAnswered()
@@ -216,58 +224,31 @@ class InitInfoActivity : AppCompatActivity() {
             if (isAllSelected) Color.WHITE else defaultGray
         )
     }
-    // 목데이터 설문 정보 로컬 저장
-    private fun saveToLocal() {
-        val loginPrefs = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE)
-        val userEmail = loginPrefs.getString("userEmail", "") ?: ""
-        val sharedPref = getSharedPreferences("UserMetadata", Context.MODE_PRIVATE)
-        val types = listOf(
-            "투명한 백색",
-            "밝은 백색",
-            "베이지색",
-            "연한 갈색",
-            "짙은 갈색"
-        )
-        val fitzpatrick = types.indexOf(selectedSkinType) + 1
-        sharedPref.edit().apply {
-            // 사용자별 설문 정보 저장
-            putInt("smoke_$userEmail", selections[0])
-            putInt("drink_$userEmail", selections[1])
-            putInt("pesticide_$userEmail", selections[2])
-            putInt("skin_cancer_history_$userEmail", selections[3])
-            putInt("cancer_history_$userEmail", selections[4])
-            putFloat(
-                "fitspatrick_$userEmail",
-                fitzpatrick.toFloat()
-            )
-            apply()
-        }
-        Log.d("INIT_INFO_DEBUG", "목데이터 설문 정보 저장 완료")
-        Log.d("INIT_INFO_DEBUG", "userEmail = $userEmail")
-    }
-    // 실제 서버 전송에 사용하던 값 변환 함수
-    // 실제 서버 코드를 보존하기 위해 유지
+
+    // 선택값 -> 쿼리 문자열 변환
     private fun selectionToQueryValue(index: Int): String =
         when (selections[index]) {
             1 -> "true"
             2 -> "false"
             else -> "null"
         }
-    /*
-    =====================================================
-    실제 서버 설문 정보 등록 코드
-    나중에 실제 서버 연결 시 사용하기 위해 보존
-    =====================================================
 
-    private fun sendInfoToServer() {
-
+    // 실제 서버 설문 정보 등록 (POST /user/metadata/basic)
+    private fun sendInfoToServer(btnStart: Button) {
         val loginPrefs = getSharedPreferences(
             "UserPrefs",
             Context.MODE_PRIVATE
         )
-
-        val realToken =
-            "Bearer ${loginPrefs.getString("accessToken", "") ?: ""}"
+        val rawToken = loginPrefs.getString("accessToken", "") ?: ""
+        if (rawToken.isBlank()) {
+            Toast.makeText(this, "로그인 토큰이 없습니다. 다시 로그인해 주세요.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val realToken = if (rawToken.startsWith("Bearer ", ignoreCase = true)) {
+            rawToken
+        } else {
+            "Bearer $rawToken"
+        }
 
         val types = listOf(
             "투명한 백색",
@@ -276,9 +257,7 @@ class InitInfoActivity : AppCompatActivity() {
             "연한 갈색",
             "짙은 갈색"
         )
-
-        val fitzIndex =
-            (types.indexOf(selectedSkinType) + 1).toString()
+        val fitzIndex = (types.indexOf(selectedSkinType) + 1).toString()
 
         val smokeVal = selectionToQueryValue(0)
         val drinkVal = selectionToQueryValue(1)
@@ -286,25 +265,9 @@ class InitInfoActivity : AppCompatActivity() {
         val skinCancerVal = selectionToQueryValue(3)
         val cancerVal = selectionToQueryValue(4)
 
-        Log.d("INIT_INFO_DEBUG", "===================")
-        Log.d("INIT_INFO_DEBUG", "smoke = $smokeVal")
-        Log.d("INIT_INFO_DEBUG", "drink = $drinkVal")
-        Log.d("INIT_INFO_DEBUG", "pesticide = $pesticideVal")
-        Log.d("INIT_INFO_DEBUG", "skinCancer = $skinCancerVal")
-        Log.d("INIT_INFO_DEBUG", "cancer = $cancerVal")
-        Log.d("INIT_INFO_DEBUG", "fitzpatrick = $fitzIndex")
-        Log.d("INIT_INFO_DEBUG", "===================")
-
-        Toast.makeText(
-            this,
-            "설문 정보를 서버에 등록 중입니다...",
-            Toast.LENGTH_SHORT
-        ).show()
-
         val queryMap = mutableMapOf(
             "fitspatrick" to fitzIndex
         ).apply {
-
             if (smokeVal != "null") put("smoke", smokeVal)
             if (drinkVal != "null") put("drink", drinkVal)
             if (pesticideVal != "null") put("pesticide", pesticideVal)
@@ -312,26 +275,26 @@ class InitInfoActivity : AppCompatActivity() {
             if (cancerVal != "null") put("cancer_history", cancerVal)
         }
 
+        btnStart.isEnabled = false
+        Toast.makeText(
+            this,
+            "설문 정보를 서버에 등록 중입니다...",
+            Toast.LENGTH_SHORT
+        ).show()
+
         RetrofitClient.service.saveBasicMetadata(
             token = realToken,
             options = queryMap
         ).enqueue(object : Callback<SaveBasicMetadataResponse> {
-
             override fun onResponse(
                 call: Call<SaveBasicMetadataResponse>,
                 response: Response<SaveBasicMetadataResponse>
             ) {
-
-                Log.d(
-                    "INIT_INFO_DEBUG",
-                    "response code = ${response.code()}"
-                )
+                btnStart.isEnabled = true
+                Log.d("INIT_INFO_DEBUG", "response code = ${response.code()}")
 
                 if (response.isSuccessful) {
-
-                    val userEmail =
-                        loginPrefs.getString("userEmail", "") ?: ""
-
+                    val userEmail = loginPrefs.getString("userEmail", "") ?: ""
                     loginPrefs.edit()
                         .putBoolean("isFirstConfigDone_$userEmail", true)
                         .apply()
@@ -351,16 +314,12 @@ class InitInfoActivity : AppCompatActivity() {
                                     Intent.FLAG_ACTIVITY_CLEAR_TASK
                         }
                     )
-
                     finish()
-
                 } else {
-
                     Log.e(
                         "INIT_INFO_DEBUG",
                         "server error = ${response.errorBody()?.string()}"
                     )
-
                     Toast.makeText(
                         this@InitInfoActivity,
                         "오류: ${response.code()}",
@@ -373,41 +332,14 @@ class InitInfoActivity : AppCompatActivity() {
                 call: Call<SaveBasicMetadataResponse>,
                 t: Throwable
             ) {
-
-                Log.e(
-                    "INIT_INFO_DEBUG",
-                    "network fail = ${t.message}"
-                )
-
+                btnStart.isEnabled = true
+                Log.e("INIT_INFO_DEBUG", "network fail = ${t.message}")
                 Toast.makeText(
                     this@InitInfoActivity,
-                    "서버 연결 실패",
+                    "서버 연결 실패: ${t.localizedMessage}",
                     Toast.LENGTH_SHORT
                 ).show()
             }
         })
-    }
-    */
-    // 목데이터 초기 설문 완료 처리
-    private fun completeMockSetup() {
-        val loginPrefs = getSharedPreferences(
-            "UserPrefs",
-            Context.MODE_PRIVATE
-        )
-        val userEmail = loginPrefs.getString("userEmail", "") ?: ""
-        // 초기 설문 완료 상태 저장
-        loginPrefs.edit().apply {
-            putBoolean("isFirstConfigDone_$userEmail", true)
-            apply()
-        }
-        Toast.makeText(this, "초기 설정이 완료되었습니다.", Toast.LENGTH_SHORT).show()
-        // 메인 화면으로 이동
-        startActivity(
-            Intent(this@InitInfoActivity, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TASK
-            }
-        )
-        finish()
     }
 }

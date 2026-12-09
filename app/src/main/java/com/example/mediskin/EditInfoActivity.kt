@@ -26,7 +26,8 @@ import retrofit2.Response
 class EditInfoActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEditInfoBinding
-    // private lateinit var apiService: ApiService
+    private lateinit var apiService: ApiService
+
     // 기존 설문 원본값
     private var orgSmoke = ""
     private var orgDrink = ""
@@ -75,103 +76,44 @@ class EditInfoActivity : AppCompatActivity() {
             )
             insets
         }
-        // 실제 서버 연결 코드 (목데이터 사용 중 비활성화)
-        // apiService = RetrofitClient.service
+
+        apiService = RetrofitClient.service
+
         binding.outlineChe.setOnClickListener {
             finish()
         }
-        // 피부 유형 Spinner 설정 setupSkinTypeSpinner()
+
         setupSkinTypeSpinner()
-        // 실제 서버 조회 대신 로컬 목데이터 불러오기
-        loadMockData()
-    }
-    private fun loadMockData() {
-        val loginPrefs = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE)
-        val userEmail = loginPrefs.getString("userEmail", "") ?: ""
-        val sharedPref = getSharedPreferences("UserMetadata", Context.MODE_PRIVATE)
-        // InitInfoActivity에서 저장한 값 불러오기
-        val smoke = sharedPref.getInt("smoke_$userEmail", 3)
-        val drink = sharedPref.getInt("drink_$userEmail", 3)
-        val pesticide = sharedPref.getInt("pesticide_$userEmail", 3)
-        val skinCancer = sharedPref.getInt("skin_cancer_history_$userEmail", 3)
-        val otherCancer = sharedPref.getInt("cancer_history_$userEmail", 3)
-
-        val fitspatrick = sharedPref.getFloat(
-            "fitspatrick_$userEmail",
-            3f
-        ).toInt()
-
-        // 숫자값을 화면에 표시할 문자열로 변환
-        orgSmoke = numberToOpt(smoke)
-        orgDrink = numberToOpt(drink)
-        orgPesticide = numberToOpt(pesticide)
-        orgSkinCancer = numberToOpt(skinCancer)
-        orgOtherCancer = numberToOpt(otherCancer)
-
-        orgSkinType = when (fitspatrick) {
-            1 -> "투명한 백색"
-            2 -> "밝은 백색"
-            3 -> "베이지색"
-            4 -> "연한 갈색"
-            5 -> "짙은 갈색"
-            else -> "베이지색"
-        }
-        // 현재 선택값에도 기존값 대입
-        currentSmoke = orgSmoke
-        currentDrink = orgDrink
-        currentPesticide = orgPesticide
-        currentSkinCancer = orgSkinCancer
-        currentOtherCancer = orgOtherCancer
-        currentSkinType = orgSkinType
-
-        Log.d("EDIT_INFO_DEBUG", "목데이터 불러오기 완료")
-        Log.d("EDIT_INFO_DEBUG", "userEmail = $userEmail")
-        Log.d("EDIT_INFO_DEBUG", "smoke = $orgSmoke")
-        Log.d("EDIT_INFO_DEBUG", "drink = $orgDrink")
-        Log.d("EDIT_INFO_DEBUG", "pesticide = $orgPesticide")
-        Log.d("EDIT_INFO_DEBUG", "skinCancer = $orgSkinCancer")
-        Log.d("EDIT_INFO_DEBUG", "otherCancer = $orgOtherCancer")
-        Log.d("EDIT_INFO_DEBUG", "skinType = $orgSkinType")
-
-        // 기존 설문 선택 상태를 화면에 표시
-        loadExistingData()
-        // 버튼 클릭 이벤트 설정
         setupClickListeners()
-        // 저장 버튼 활성화
-        enableSaveButton()
+        fetchExistingDataFromServer()
     }
-    // 숫자값을 선택 문자열로 변환
-    private fun numberToOpt(value: Int): String = when (value) {
-        1 -> OPT_YES
-        2 -> OPT_NO
-        else -> OPT_UNKNOWN
+
+    private fun getBearerToken(): String? {
+        val sharedPref = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE)
+        val rawToken = sharedPref.getString("accessToken", "") ?: ""
+        if (rawToken.isBlank()) return null
+        return if (rawToken.startsWith("Bearer ", ignoreCase = true)) {
+            rawToken
+        } else {
+            "Bearer $rawToken"
+        }
     }
-    // 선택 문자열을 숫자값으로 변환
-    private fun optToNumber(option: String): Int = when (option) {
-        OPT_YES -> 1
-        OPT_NO -> 2
-        else -> 3
-    }
-    /*
+
+    // 실제 서버에서 기존 설문 정보 조회 (GET /user/metadata/basic)
     private fun fetchExistingDataFromServer() {
+        val authHeader = getBearerToken()
+        if (authHeader == null) {
+            Toast.makeText(this, "로그인 정보가 없습니다. 다시 로그인해 주세요.", Toast.LENGTH_SHORT).show()
+            return
+        }
 
-        val sharedPref = getSharedPreferences(
-            "UserPrefs",
-            Context.MODE_PRIVATE
-        )
-
-        val token = sharedPref.getString("accessToken", "") ?: ""
-
-        apiService.getBasicMetadata("Bearer $token")
+        apiService.getBasicMetadata(authHeader)
             .enqueue(object : Callback<GetBasicMetadataResponse> {
-
                 override fun onResponse(
                     call: Call<GetBasicMetadataResponse>,
                     response: Response<GetBasicMetadataResponse>
                 ) {
-
                     if (response.isSuccessful && response.body() != null) {
-
                         val data = response.body()!!
 
                         orgSmoke = boolToOpt(data.smoke)
@@ -180,7 +122,8 @@ class EditInfoActivity : AppCompatActivity() {
                         orgSkinCancer = boolToOpt(data.skinCancerHistory)
                         orgOtherCancer = boolToOpt(data.cancerHistory)
 
-                        orgSkinType = when (data.fitspatrick.toInt()) {
+                        val fitzValue = data.fitspatrick?.toDoubleOrNull()?.toInt() ?: 3
+                        orgSkinType = when (fitzValue) {
                             1 -> "투명한 백색"
                             2 -> "밝은 백색"
                             3 -> "베이지색"
@@ -197,14 +140,11 @@ class EditInfoActivity : AppCompatActivity() {
                         currentSkinType = orgSkinType
 
                         loadExistingData()
-                        setupClickListeners()
                         enableSaveButton()
-
                     } else {
-
                         Toast.makeText(
                             this@EditInfoActivity,
-                            "기존 설문 정보를 가져오지 못했습니다.",
+                            "기존 설문 정보를 가져오지 못했습니다. (코드: ${response.code()})",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -214,23 +154,22 @@ class EditInfoActivity : AppCompatActivity() {
                     call: Call<GetBasicMetadataResponse>,
                     t: Throwable
                 ) {
-
                     Toast.makeText(
                         this@EditInfoActivity,
-                        "네트워크 오류",
+                        "네트워크 오류: ${t.localizedMessage}",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
             })
     }
-    */
-    // 서버 응답 Boolean을 선택 문자열로 변환하는 함수
-    // 실제 서버 코드 보존용
+
+    // 서버 응답 Boolean을 선택 문자열로 변환
     private fun boolToOpt(value: Boolean?): String = when (value) {
         true -> OPT_YES
         false -> OPT_NO
         null -> OPT_UNKNOWN
     }
+
     private fun loadExistingData() {
         applyRowState(
             binding.choiceYes,
@@ -267,7 +206,7 @@ class EditInfoActivity : AppCompatActivity() {
             currentOtherCancer,
             isInitial = true
         )
-        // 저장되어 있던 피부 유형 선택
+
         val adapter = binding.category.adapter as? ArrayAdapter<String>
         if (adapter != null) {
             val position = adapter.getPosition(currentSkinType)
@@ -276,8 +215,8 @@ class EditInfoActivity : AppCompatActivity() {
             }
         }
     }
-    private fun setupClickListeners() {
 
+    private fun setupClickListeners() {
         binding.choiceYes.setOnClickListener {
             onRowSelected(
                 1, OPT_YES,
@@ -302,6 +241,7 @@ class EditInfoActivity : AppCompatActivity() {
                 binding.choiceUnknown
             )
         }
+
         binding.choiceYes2.setOnClickListener {
             onRowSelected(
                 2, OPT_YES,
@@ -326,6 +266,7 @@ class EditInfoActivity : AppCompatActivity() {
                 binding.choiceUnknown2
             )
         }
+
         binding.choiceYes3.setOnClickListener {
             onRowSelected(
                 3, OPT_YES,
@@ -350,6 +291,7 @@ class EditInfoActivity : AppCompatActivity() {
                 binding.choiceUnknown3
             )
         }
+
         binding.choiceYes4.setOnClickListener {
             onRowSelected(
                 4, OPT_YES,
@@ -374,6 +316,7 @@ class EditInfoActivity : AppCompatActivity() {
                 binding.choiceUnknown4
             )
         }
+
         binding.choiceYes5.setOnClickListener {
             onRowSelected(
                 5, OPT_YES,
@@ -398,14 +341,12 @@ class EditInfoActivity : AppCompatActivity() {
                 binding.choiceUnknown5
             )
         }
-        // 실제 서버 저장 대신 목데이터 저장
+
         binding.btnStart.setOnClickListener {
-            // 실제 서버 저장 코드
-            // sendUpdatedDataToServer()
-            saveMockData()
+            sendUpdatedDataToServer()
         }
     }
-    // 선택한 항목에 따라 현재값 변경
+
     private fun onRowSelected(
         group: Int,
         option: String,
@@ -428,7 +369,7 @@ class EditInfoActivity : AppCompatActivity() {
             isInitial = false
         )
     }
-    // 선택 상태에 따른 글자 색상 및 굵기 변경
+
     private fun applyRowState(
         yes: TextView,
         no: TextView,
@@ -460,6 +401,7 @@ class EditInfoActivity : AppCompatActivity() {
             unknown.setTextColor(defaultGray)
         }
     }
+
     private fun setupSkinTypeSpinner() {
         val skinTypes = listOf(
             "투명한 백색",
@@ -470,7 +412,10 @@ class EditInfoActivity : AppCompatActivity() {
         )
         val itemHeightPx = (52 * resources.displayMetrics.density).toInt()
         val horizontalPaddingPx = (16 * resources.displayMetrics.density).toInt()
-        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, skinTypes
+        val adapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            skinTypes
         ) {
             override fun getDropDownView(
                 position: Int,
@@ -527,56 +472,31 @@ class EditInfoActivity : AppCompatActivity() {
                         }
                     )
                 }
+
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
     }
+
     private fun enableSaveButton() {
         binding.btnStart.isEnabled = true
         binding.btnStart.backgroundTintList =
             ColorStateList.valueOf(activeBlue)
         binding.btnStart.setTextColor(Color.WHITE)
     }
+
     private fun optToQueryValue(option: String): String = when (option) {
         OPT_YES -> "true"
         OPT_NO -> "false"
         else -> "null"
     }
-    private fun saveMockData() {
-        val loginPrefs = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE)
-        val userEmail = loginPrefs.getString("userEmail", "") ?: ""
-        val sharedPref = getSharedPreferences("UserMetadata", Context.MODE_PRIVATE)
-        val fitspatrick = when (currentSkinType) {
-            "투명한 백색" -> 1
-            "밝은 백색" -> 2
-            "베이지색" -> 3
-            "연한 갈색" -> 4
-            "짙은 갈색" -> 5
-            else -> 3
-        }
-        // InitInfoActivity와 동일한 키에 수정값 덮어쓰기
-        sharedPref.edit().apply {
-            putInt("smoke_$userEmail", optToNumber(currentSmoke))
-            putInt("drink_$userEmail", optToNumber(currentDrink))
-            putInt("pesticide_$userEmail", optToNumber(currentPesticide))
-            putInt("skin_cancer_history_$userEmail", optToNumber(currentSkinCancer))
-            putInt("cancer_history_$userEmail", optToNumber(currentOtherCancer))
-            putFloat("fitspatrick_$userEmail", fitspatrick.toFloat())
-            apply()
-        }
-        Log.d("EDIT_INFO_DEBUG", "목데이터 수정 저장 완료")
-        Log.d("EDIT_INFO_DEBUG", "userEmail = $userEmail")
-        Log.d("EDIT_INFO_DEBUG", "smoke = $currentSmoke")
-        Log.d("EDIT_INFO_DEBUG", "drink = $currentDrink")
-        Log.d("EDIT_INFO_DEBUG", "pesticide = $currentPesticide")
-        Log.d("EDIT_INFO_DEBUG", "skinCancer = $currentSkinCancer")
-        Log.d("EDIT_INFO_DEBUG", "otherCancer = $currentOtherCancer")
-        Log.d("EDIT_INFO_DEBUG", "skinType = $currentSkinType")
 
-        Toast.makeText(this, "설문 정보가 수정되었습니다.", Toast.LENGTH_SHORT).show()
-        finish()
-    }
-    /*
+    // 실제 서버에 수정된 설문 정보 전송 (PATCH /user/metadata/basic)
     private fun sendUpdatedDataToServer() {
+        val authHeader = getBearerToken()
+        if (authHeader == null) {
+            Toast.makeText(this, "로그인 정보가 없습니다. 다시 로그인해 주세요.", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         val apiFitzpatrick: String = when (currentSkinType) {
             "투명한 백색" -> "1"
@@ -586,88 +506,63 @@ class EditInfoActivity : AppCompatActivity() {
             "짙은 갈색" -> "5"
             else -> "3"
         }
-        val token = "Bearer " + (
-            getSharedPreferences(
-                "UserPrefs",
-                Context.MODE_PRIVATE
-            ).getString("accessToken", "") ?: ""
-        )
+
         val smokeQ = optToQueryValue(currentSmoke)
         val drinkQ = optToQueryValue(currentDrink)
         val pesticideQ = optToQueryValue(currentPesticide)
         val skinCancerQ = optToQueryValue(currentSkinCancer)
         val cancerQ = optToQueryValue(currentOtherCancer)
-        android.util.Log.d(
-            "EDIT_INFO_DEBUG",
-            "currentSmoke = $currentSmoke → $smokeQ"
-        )
-        android.util.Log.d(
-            "EDIT_INFO_DEBUG",
-            "currentDrink = $currentDrink → $drinkQ"
-        )
-        android.util.Log.d(
-            "EDIT_INFO_DEBUG",
-            "currentPesticide = $currentPesticide → $pesticideQ"
-        )
-        android.util.Log.d(
-            "EDIT_INFO_DEBUG",
-            "currentSkinCancer = $currentSkinCancer → $skinCancerQ"
-        )
-        android.util.Log.d(
-            "EDIT_INFO_DEBUG",
-            "currentOtherCancer = $currentOtherCancer → $cancerQ"
-        )
-        android.util.Log.d(
-            "EDIT_INFO_DEBUG",
-            "fitspatrick = $apiFitzpatrick"
-        )
+
         val queryMap = mutableMapOf(
             "fitspatrick" to apiFitzpatrick
         ).apply {
-            put("smoke", optToQueryValue(currentSmoke))
-            put("drink", optToQueryValue(currentDrink))
-            put("pesticide", optToQueryValue(currentPesticide))
-            put("skin_cancer_history", optToQueryValue(currentSkinCancer))
-            put("cancer_history", optToQueryValue(currentOtherCancer))
+            if (smokeQ != "null") put("smoke", smokeQ)
+            if (drinkQ != "null") put("drink", drinkQ)
+            if (pesticideQ != "null") put("pesticide", pesticideQ)
+            if (skinCancerQ != "null") put("skin_cancer_history", skinCancerQ)
+            if (cancerQ != "null") put("cancer_history", cancerQ)
         }
-        android.util.Log.d(
-            "EDIT_INFO_DEBUG",
-            "Final queryMap = $queryMap"
-        )
+
+        Log.d("EDIT_INFO_DEBUG", "Final queryMap = $queryMap")
+        binding.btnStart.isEnabled = false
+
         apiService.updateBasicMetadata(
-            token = token,
+            token = authHeader,
             options = queryMap
         ).enqueue(object : Callback<UpdateBasicMetadataResponse> {
             override fun onResponse(
                 call: Call<UpdateBasicMetadataResponse>,
                 response: Response<UpdateBasicMetadataResponse>
             ) {
+                binding.btnStart.isEnabled = true
                 if (response.isSuccessful) {
                     Toast.makeText(
                         this@EditInfoActivity,
-                        "수정 완료",
+                        "설문 정보가 수정되었습니다.",
                         Toast.LENGTH_SHORT
                     ).show()
                     finish()
                 } else {
+                    Log.e("EDIT_INFO_DEBUG", "update failed: ${response.errorBody()?.string()}")
                     Toast.makeText(
                         this@EditInfoActivity,
-                        "수정 실패. 다시 시도해 주세요.",
+                        "수정 실패 (코드: ${response.code()}). 다시 시도해 주세요.",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
             }
+
             override fun onFailure(
                 call: Call<UpdateBasicMetadataResponse>,
                 t: Throwable
             ) {
+                binding.btnStart.isEnabled = true
                 Toast.makeText(
                     this@EditInfoActivity,
-                    "서버 연결에 실패했습니다.",
+                    "서버 연결에 실패했습니다: ${t.localizedMessage}",
                     Toast.LENGTH_SHORT
                 ).show()
             }
         })
     }
-    */
 }

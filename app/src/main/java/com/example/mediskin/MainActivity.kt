@@ -1,8 +1,8 @@
 package com.example.mediskin
 
 import android.content.Intent
-import android.graphics.Color
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -21,7 +21,11 @@ import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 import java.io.File
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -72,7 +76,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<FrameLayout>(R.id.diagnosis_right)?.setOnClickListener {
             startActivity(Intent(this, DiagnosisActivity::class.java))
         }
+
         updateUI()
+        syncUserProfileFromServer()
     }
 
     override fun onResume() {
@@ -80,9 +86,49 @@ class MainActivity : AppCompatActivity() {
         setNavActive(ivHome, tvHome)
         setNavInactive(ivProfile, tvProfile)
         updateUI()
+        syncUserProfileFromServer()
     }
+
+    private fun syncUserProfileFromServer() {
+        val sharedPrefs = getSharedPreferences("UserPrefs", MODE_PRIVATE)
+        val rawToken = sharedPrefs.getString("accessToken", null)
+        if (rawToken.isNullOrBlank()) return
+
+        val authHeader = if (rawToken.startsWith("Bearer ", ignoreCase = true)) {
+            rawToken
+        } else {
+            "Bearer $rawToken"
+        }
+
+        RetrofitClient.service.getUserProfile(authHeader)
+            .enqueue(object : Callback<UserProfileResponse> {
+                override fun onResponse(
+                    call: Call<UserProfileResponse>,
+                    response: Response<UserProfileResponse>
+                ) {
+                    if (response.isSuccessful && response.body() != null) {
+                        val profile = response.body()!!
+                        sharedPrefs.edit().apply {
+                            putString("userName", profile.name)
+                            putString("userEmail", profile.email)
+                            apply()
+                        }
+                        val tvName = findViewById<TextView>(R.id.text3)
+                        val savedEmail = sharedPrefs.getString("userEmail", "") ?: ""
+                        val hasRecord = !sharedPrefs.getString("recent_records_list_$savedEmail", null)
+                            .isNullOrEmpty()
+                        setupWelcomeText(tvName, profile.name, hasRecord)
+                    }
+                }
+
+                override fun onFailure(call: Call<UserProfileResponse>, t: Throwable) {
+                    // 오프라인/일시 오류 시 로컬 캐시 값 유지
+                }
+            })
+    }
+
     private fun updateUI() {
-        val sharedPrefs  = getSharedPreferences("UserPrefs", MODE_PRIVATE)
+        val sharedPrefs = getSharedPreferences("UserPrefs", MODE_PRIVATE)
         val userName = sharedPrefs.getString("userName", "사용자") ?: "사용자"
         val savedEmail = sharedPrefs.getString("userEmail", "") ?: ""
 
@@ -111,18 +157,17 @@ class MainActivity : AppCompatActivity() {
                 e.printStackTrace()
             }
         }
+
         updateDashboardText(warningMessage, warningExpl, hasRecord, latestRecord?.prediction)
-        // 이미지 처리: 초기에는 report.png, 진단 후에는 저장된 사진으로 교체
+
+        // 이미지 처리: 저장된 최근 진단 사진이 있으면 표시, 없으면 기본 report 리소스 표시
         reportImageView.scaleType = ImageView.ScaleType.CENTER_CROP
-        if (hasRecord) {
-            val latestPhotoPath = sharedPrefs.getString("latest_diagnosis_photo", null)
-            if (!latestPhotoPath.isNullOrEmpty()) {
-                val file = File(latestPhotoPath)
-                if (file.exists()) {
-                    reportImageView.setImageURI(Uri.fromFile(file))
-                } else {
-                    reportImageView.setImageResource(R.drawable.report)
-                }
+        val candidatePhotoPath = sharedPrefs.getString("latest_diagnosis_photo", null)
+            ?: latestRecord?.photoPath
+        if (hasRecord && !candidatePhotoPath.isNullOrEmpty()) {
+            val file = File(candidatePhotoPath)
+            if (file.exists()) {
+                reportImageView.setImageURI(Uri.fromFile(file))
             } else {
                 reportImageView.setImageResource(R.drawable.report)
             }
@@ -130,14 +175,15 @@ class MainActivity : AppCompatActivity() {
             reportImageView.setImageResource(R.drawable.report)
         }
     }
+
     private fun setupWelcomeText(textView: TextView, userName: String, hasRecord: Boolean) {
         val fullText = if (hasRecord)
             "${userName}님, 어서오세요! \n가장 최근에 진단하신 내용입니다."
         else
             "${userName}님, 어서오세요! \n첫 진단을 시작해볼까요?"
         val targetWord = if (hasRecord) "최근에 진단하신 내용" else "첫 진단"
-        val spannable  = SpannableStringBuilder(fullText)
-        val start      = fullText.indexOf(targetWord)
+        val spannable = SpannableStringBuilder(fullText)
+        val start = fullText.indexOf(targetWord)
         if (start != -1) {
             val end = start + targetWord.length
             spannable.setSpan(
@@ -151,14 +197,17 @@ class MainActivity : AppCompatActivity() {
         }
         textView.text = spannable
     }
+
     private fun setNavActive(img: ImageView?, txt: TextView?) {
         img?.imageTintList = ColorStateList.valueOf(Color.parseColor("#0057B8"))
         txt?.setTextColor(Color.parseColor("#0057B8"))
     }
+
     private fun setNavInactive(img: ImageView?, txt: TextView?) {
         img?.imageTintList = ColorStateList.valueOf(Color.parseColor("#B7BBCB"))
         txt?.setTextColor(Color.parseColor("#B7BBCB"))
     }
+
     private fun updateDashboardText(
         tvMessage: TextView,
         tvExplanation: TextView,
@@ -166,14 +215,15 @@ class MainActivity : AppCompatActivity() {
         diseaseClass: String?
     ) {
         if (hasRecord && diseaseClass != null) {
-            val highlightWord = when (diseaseClass) {
+            val normalizedCode = diseaseClass.uppercase(Locale.ROOT)
+            val highlightWord = when (normalizedCode) {
                 "MEL" -> "악성흑색종"
                 "BCC" -> "기저세포암"
                 "SCC" -> "편평세포암"
                 "NEV" -> "일반적인 점"
-                else  -> diseaseClass
+                else -> diseaseClass
             }
-            val diseaseDescription = when (diseaseClass) {
+            val diseaseDescription = when (normalizedCode) {
                 "MEL", "BCC", "SCC" ->
                     "주의가 필요한 증상이 발견되었습니다. 정확한 \n진단을 위해 피부과 전문의 방문을 권장합니다."
                 else ->
